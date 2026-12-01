@@ -10,3 +10,7 @@ dist
 
 .tools/
 
+
+github-token.txt
+.tools/github-token.txt
+
