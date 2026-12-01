@@ -1,0 +1,35 @@
+# 动态路由优先：Express /robots.txt 由 renderRobotsTxt 生成。
+# 本文件仅作静态回退。
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Baiduspider
+Allow: /
+
+User-agent: Bytespider
+Allow: /
+
+User-agent: Sogou web spider
+Allow: /
+
+# Sitemap: https://www.maiyimed.com/sitemap.xml
+# LLMs: https://www.maiyimed.com/llms.txt
+Sitemap: https://www.maiyimed.com/sitemap.xml

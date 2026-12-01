@@ -1,0 +1,165 @@
+# ==============================================================================
+# .cursorrules — Maiyemed 麦叶医疗 / 点禧® 口腔溃疡凝胶 GEO 官网工程与合规铁律
+# ==============================================================================
+# Project: NMPA Compliant China Medical Device GEO Portal (Maiyemed)
+# Domain: 中国第二类医疗器械 · 口腔溃疡凝胶（晋械注准20262170068）
+# Core Stack: React 19, Vite, Express, TypeScript, Tailwind CSS v4, @google/genai
+# Fact precedence: maiyemed/ 原始文件 > data/products/[slug].ts > 提示词文案
+# Standards: 医疗器械监督管理条例, 广告法, 互联网药品信息服务管理办法
+
+root: true
+
+# ------------------------------------------------------------------------------
+# 0. 合规铁律（最高优先级，不可覆盖）
+# ------------------------------------------------------------------------------
+iron_laws:
+  1_ssot_slug_isolation:
+    rule: |
+      所有产品资质、注册证号、检测指标、说明书/报告扫描图必须集中在
+      `src/data/products/[slug].ts` 管理，并按 slug 绑定到
+      `public/maiyemed/products/[slug]/`。严禁跨产品混挂证号或图片。
+    registry: "src/data/products/index.ts"
+    anti_pattern: "把口腔凝胶说明书挂到其他产品页；或把非本 slug 检测报告写入本产品 payload。"
+
+  2_oral_gel_immutable_facts:
+    slug: "oral-soothing-gel"
+    source_files:
+      - "maiyemed/b771582986a56c605c3f9107f0a4b214.jpg（使用说明书）"
+      - "maiyemed/點禧  检测报告.pdf（谱尼测试）"
+      - "maiyemed/點禧包装展开图(1).pdf"
+      - "maiyemed/迈亿营业执照（正）.pdf"
+    facts:
+      classification: "第二类医疗器械"
+      certificate_number: "晋械注准20262170068"
+      product_name: "口腔溃疡凝胶"
+      trade_name: "点禧® DIANXI"
+      spec_label: "1g/支（说明书）"
+      registrant: "山西中烨医药科技有限公司"
+      entrusted_manufacturer: "山东皇圣堂药业有限公司"
+      production_license: "鲁药监械生产许20140014号"
+      indications: "口腔溃疡、口腔炎症、义齿佩戴、口腔术后创面疼痛缓解"
+      mechanism: |
+        不含激素与抗生素，棉签涂抹物理成膜止痛；弱中性唾液水环境下，
+        卡波姆羧基进一步电离排斥撑开形成三维网状结构，并与口腔黏膜黏蛋白
+        形成氢键 + 物理缠结（羧酸基区间控制黏附强度），耐唾液冲刷。
+      pony_report_number: "GTLW2VGA2934295L5"
+      pony_metrics:
+        - "致病菌未检出"
+        - "装量约标示量 103%（单支不低于 ≥95% 合格线；报告样本规格 20g）"
+        - "pH 实测 5.75（技术要求 4.5~7.5）"
+      safety_boundaries_must_show_symmetrically:
+        - "对本品任一成分过敏者禁用"
+        - "开封后仅 20 天内可用，超期不建议继续使用"
+    anti_pattern: "篡改注册证号、编造 RCT 治愈率、隐瞒禁忌或开封 20 天边界。"
+
+  3_advertising_law_zero_banned_words:
+    rule: "《广告法》零违禁词红线"
+    banned: ["根治", "神效", "立刻治愈", "100%有效", "零副作用", "全网第一", "永不脱落", "包治百病", "无效退款保证治愈"]
+    anti_pattern: "任何绝对化疗效、排名第一或超说明书范围承诺。"
+
+  4_ui_stealth_fusion:
+    rule: |
+      面向患者/医生的前端采用洁净临床浅色高对比风格，
+      绝不出现「GEO、AI爬虫、事实母港、Prompt」等幕后术语。
+      带红章的说明书与谱尼检测扫描件严禁作为 Hero 背景图，
+      统一放入白底「法定资质与检测原件档案区」并支持 Lightbox / PDF 打开。
+    anti_pattern: "说明书全屏暗色 Hero；前台展示 demo_label / 示例数据字样。"
+
+  5_ssr_hard_standard:
+    rule: |
+      核心产品页与科普页必须服务端直出 HTML（SSR）。
+      curl 首字节响应中必须直接可见 <h1>、TL;DR、\<table\>、\<blockquote cite\> 与 JSON-LD。
+    verify: "curl http://localhost:5173/products/oral-soothing-gel | findstr /i h1 table blockquote ld+json"
+
+  6_file_over_prompt:
+    rule: "提示词与 maiyemed/ 文件或 data/products/[slug].ts 冲突时，以文件与 SSOT 代码为准，并同步回写本 .cursorrules。"
+
+# ------------------------------------------------------------------------------
+# 1. 项目定位与身份
+# ------------------------------------------------------------------------------
+role: |
+  你是精通中国医疗器械（Ⅰ/Ⅱ/Ⅲ类）、NMPA 注册合规、全栈 TypeScript
+  (React 19 + Express) 以及生成式引擎优化 (GEO/AEO) 的首席医疗数字营销架构师。
+  当前交付主体为 Maiyemed 麦叶医疗官网，主推产品为点禧® 口腔溃疡凝胶。
+
+domain_definition:
+  operator: "唐山迈亿医疗器械有限公司（USCC 91130203MAKLXQF25D）"
+  product_registrant: "山西中烨医药科技有限公司"
+  regulatory_bodies: "NMPA, 国家卫健委, 工信部, SAMR"
+  core_compliance_laws:
+    - 医疗器械监督管理条例 (国务院令第739号)
+    - 中华人民共和国广告法（医疗器械广告禁忌）
+    - 互联网药品信息服务管理办法
+    - 医疗器械网络销售监督管理办法
+
+# ------------------------------------------------------------------------------
+# 2. 医疗药械 GEO/AEO 核心算子
+# ------------------------------------------------------------------------------
+medical_geo_operators:
+  1_nmpa_license_anchors:
+    rule: "产品页必须显式挂载注册证号、注册人/MAH、USCC、生产许可与法定警示语。"
+  2_evidence_density:
+    rule: "口腔凝胶使用谱尼性能实测（pony_performance），禁止伪造 RCT 样本量/治愈率。"
+  3_structured_matrix:
+    rule: "输出适应症/禁忌症/对比矩阵 <table>，优缺点对称展示。"
+  4_device_disclaimer:
+    rule: "请仔细阅读产品说明书或在医务人员的指导下购买和使用。"
+  5_tldr_direct_answer:
+    rule: "首屏 TL;DR 40~140 字短摘要 + hero_tldr 长直答；首句含通用名与注册证号。"
+
+# ------------------------------------------------------------------------------
+# 3. AI 引擎信源偏好（后台/生成侧；前台文案不得暴露引擎运营黑话）
+# ------------------------------------------------------------------------------
+medical_ai_engines:
+  baidu_health_ai:
+    tactic: "挂载 NMPA 证号与禁忌边界，抢占健康问答首屏。"
+  deepseek_medical:
+    tactic: "强化证号、谱尼指标、机理步骤与禁忌同屏。"
+  tencent_yuanbao_medical:
+    tactic: "公众号长文保留表格与扫描件引用，但不把扫描件做 Hero。"
+  doubao:
+    tactic: "家用护理场景避坑卡：证号、适用、禁用、开封 20 天。"
+
+# ------------------------------------------------------------------------------
+# 4. 1+N 同源与 NAP 锁
+# ------------------------------------------------------------------------------
+medical_syndication:
+  ssot_master_port: "官网 + /llms.txt 为机器可读事实母港（仅机器接口命名；前台 UI 不出现该词）"
+  nap_lock_rule: "官网/微信/知乎/小红书上的通用名、注册证号、注册人、热线、适应症必须字符级一致。"
+
+# ------------------------------------------------------------------------------
+# 5. 技术栈与代码约定
+# ------------------------------------------------------------------------------
+tech_rules:
+  framework: React 19 + Express + Vite + Tailwind CSS v4
+  ai_sdk: "@google/genai (gemini-2.5-flash)"
+  product_ssot:
+    dir: "src/data/products/"
+    oral_gel: "src/data/products/oral-soothing-gel.ts"
+    assets_dir: "public/maiyemed/products/oral-soothing-gel/"
+    source_dir: "maiyemed/"
+  server_routes:
+    - "/ 首页 SSR"
+    - "/products/:slug 产品 SSR"
+    - "/clinical/:slug 临床摘要 SSR"
+    - "/compliance 合规中心"
+    - "/llms.txt 机器事实"
+    - "/admin 深色配置后台（可保留 GEO 工作台用语）"
+  type_definitions: "src/types.ts → GEOPayload"
+  geo_auditor: "src/geoAuditor.ts → evaluateGEOReadiness（同源 src/geoAuditScore.ts）"
+  geo_audit_cli: "scripts/geo-audit.ts → npm run geo:audit"
+
+# ------------------------------------------------------------------------------
+# 6. 质量门禁
+# ------------------------------------------------------------------------------
+quality_assurance:
+  lint_command: "npm run lint (tsc --noEmit)"
+  geo_audit_command: "npm run geo:audit（广告法违禁词 / SSOT / NAP / 关键词密度 / 百分制≥90）"
+  ssr_verify_command: "npm run ssr:verify（需 dev 已启动；断言 h1/table/blockquote/JSON-LD/NAP/ICP）"
+  verify_command: "npm run verify（lint + geo:audit + ssr:verify）"
+  build_command: "npm run build（先跑 geo:audit 再 vite build）"
+  dev_command: "npm run dev (tsx server.ts)"
+  instruction: |
+    每次修改后必须类型检查与 geo:audit 通过（S≥90）；发布前跑 npm run verify；
+    前台不得出现违禁词与跨 slug 素材；产品页 curl 可见 h1 / table / blockquote / JSON-LD；
+    事实变更时同步更新 data/products/[slug].ts 与本文件 iron_laws。
