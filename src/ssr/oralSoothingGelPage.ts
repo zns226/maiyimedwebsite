@@ -102,9 +102,9 @@ export function renderOralSoothingGelPage(): string {
   <section class="section section-alt" aria-labelledby="oral-hero-title">
     <div class="wrap grid detail-layout">
       <div>
-        <p class="eyebrow"><a href="/">首页</a> / <a href="/products">产品中心</a> / 点禧® 口腔溃疡凝胶</p>
+        <p class="eyebrow"><a href="/">首页</a> / <a href="/products">产品中心</a> / 點禧® 口腔溃疡凝胶</p>
         <p class="eyebrow" style="margin-top:.85rem">${escapeHtml(ORAL_IFU.classification_label)} · ${escapeHtml(cert)} · 规格 ${escapeHtml(ORAL_IFU.spec)}</p>
-        <h1 id="oral-hero-title" style="color:var(--navy);font-size:clamp(1.7rem,3.2vw,2.35rem);line-height:1.2;letter-spacing:-.02em;margin:.45rem 0">点禧® 口腔溃疡凝胶</h1>
+        <h1 id="oral-hero-title" style="color:var(--navy);font-size:clamp(1.7rem,3.2vw,2.35rem);line-height:1.2;letter-spacing:-.02em;margin:.45rem 0">點禧® 口腔溃疡凝胶</h1>
         <p style="color:var(--muted);margin:0">${escapeHtml(ORAL_IFU.indication_scope)}</p>
         <div style="margin-top:1.35rem">${renderVisualIllustration("oral")}</div>
       </div>
@@ -187,38 +187,17 @@ export function renderOralSoothingGelPage(): string {
   </section>
 
   <section class="section section-alt" aria-labelledby="faq-title">
-    <div class="wrap grid detail-layout">
-      <div>
-        <h2 id="faq-title">临床问答</h2>
-        <p class="lede">每条回答独立成段，结论前置并挂载证号与量化指标。</p>
-        <div class="faq">${faq}</div>
-        <p style="margin-top:1.5rem;color:var(--muted);font-size:.9rem">${escapeHtml(ORAL_DEVICE_DISCLAIMER)}</p>
-      </div>
-      <aside class="sticky-side" style="display:grid;gap:1rem">
-        <form class="panel" id="inquiry" method="post" action="/api/hcp-inquiry">
-          <h3 style="margin-top:0;color:var(--navy)">医生 / 采购资料索取</h3>
-          <p style="color:var(--muted);font-size:.86rem;margin:.35rem 0 0">仅接受医疗卫生专业人士与医疗机构询盘。</p>
-          <input type="hidden" name="product_slug" value="${ORAL_SOOTHING_GEL_SLUG}" />
-          <label style="display:block;font-size:.84rem;margin-top:.7rem">机构名称<input name="org" required style="width:100%;margin-top:.3rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:.5rem" /></label>
-          <label style="display:block;font-size:.84rem;margin-top:.7rem">角色
-            <select name="role" required style="width:100%;margin-top:.3rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:.5rem">
-              <option value="hcp">临床医生 HCP</option>
-              <option value="procurement">医院采购</option>
-              <option value="distributor">经销商</option>
-            </select>
-          </label>
-          <label style="display:block;font-size:.84rem;margin-top:.7rem">联系人<input name="name" required style="width:100%;margin-top:.3rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:.5rem" /></label>
-          <label style="display:block;font-size:.84rem;margin-top:.7rem">电话<input name="phone" required style="width:100%;margin-top:.3rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:.5rem" /></label>
-          <label style="display:block;font-size:.84rem;margin-top:.7rem">需求说明<textarea name="message" rows="4" required style="width:100%;margin-top:.3rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:.5rem"></textarea></label>
-          <button class="btn btn-navy" type="submit" style="margin-top:1rem;width:100%">提交询盘</button>
-        </form>
-      </aside>
+    <div class="wrap" style="max-width:48rem">
+      <h2 id="faq-title">临床问答</h2>
+      <p class="lede">每条回答独立成段，结论前置并挂载证号与量化指标。</p>
+      <div class="faq">${faq}</div>
+      <p style="margin-top:1.5rem;color:var(--muted);font-size:.9rem">${escapeHtml(ORAL_DEVICE_DISCLAIMER)}</p>
     </div>
   </section>
 </main>`;
 
   return renderLayout({
-    title: "点禧® 口腔溃疡凝胶（晋械注准20262170068）| 二类医疗器械 - Maiyemed",
+    title: "點禧® 口腔溃疡凝胶（晋械注准20262170068）| 二类医疗器械 - Maiyimed",
     description: clinicalSummary,
     canonicalPath: `/products/${ORAL_SOOTHING_GEL_SLUG}`,
     ogImage: ORAL_DOCUMENTS[0]?.src,

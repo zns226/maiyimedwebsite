@@ -10,8 +10,10 @@ import { materialize } from "./src/materialize";
 import { parseGenerateBrief, parseGeoPayload } from "./src/parsePayload";
 import { MEDICAL_PRESETS } from "./src/presets";
 import {
+  renderAboutPage,
+  renderBlogIndexPage,
+  renderBlogPostPage,
   renderClinicalPage,
-  renderCompliancePage,
   renderHomePage,
   renderLlmsFull,
   renderLlmsIndex,
@@ -21,6 +23,7 @@ import {
   renderRobotsTxt,
   renderSitemapXml,
 } from "./src/ssr/publicSite";
+import type { BlogTrack } from "./src/data/blog";
 import type { GenerateBrief, GEOPayload, TargetEngine } from "./src/types";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
@@ -160,6 +163,21 @@ async function main(): Promise<void> {
   });
 
   app.get("/", (_req, res) => sendHtml(res, renderHomePage()));
+  app.get("/blog", (req, res) => {
+    const trackRaw = typeof req.query.track === "string" ? req.query.track : "";
+    const track = trackRaw === "clinical" || trackRaw === "industry" ? (trackRaw as BlogTrack) : undefined;
+    const q = typeof req.query.q === "string" ? req.query.q : undefined;
+    sendHtml(res, renderBlogIndexPage({ track, q }));
+  });
+  app.get("/blog/:slug", (req, res) => {
+    const page = renderBlogPostPage(String(req.params.slug ?? ""));
+    if (!page) {
+      res.status(404);
+      sendHtml(res, renderNotFoundPage());
+      return;
+    }
+    sendHtml(res, page);
+  });
   app.get("/products", (_req, res) => sendHtml(res, renderProductsPage()));
   app.get(["/products/oral-soothing-gel", "/site/oral-soothing-gel"], (_req, res) => {
     const page = renderProductPage("oral-soothing-gel");
@@ -190,8 +208,8 @@ async function main(): Promise<void> {
     }
     sendHtml(res, page);
   });
-  app.get("/compliance", (_req, res) => sendHtml(res, renderCompliancePage()));
-  app.get("/about", (_req, res) => sendHtml(res, renderCompliancePage()));
+  app.get("/compliance", (_req, res) => sendHtml(res, renderAboutPage()));
+  app.get("/about", (_req, res) => sendHtml(res, renderAboutPage()));
 
   app.use(express.static(path.join(rootDir, "public")));
 
@@ -226,7 +244,7 @@ async function main(): Promise<void> {
     }
     sendHtml(
       res,
-      `<!DOCTYPE html><html lang="zh-CN"><body style="font-family:sans-serif;padding:2rem"><h1>询盘已接收</h1><p>感谢 ${name}（${org}）。Maiyemed 将仅就资质与样本需求回复医疗卫生专业人士。</p><p><a href="/">返回官网</a></p></body></html>`,
+      `<!DOCTYPE html><html lang="zh-CN"><body style="font-family:sans-serif;padding:2rem"><h1>询盘已接收</h1><p>感谢 ${name}（${org}）。迈亿医疗将仅就资质与样本需求回复医疗卫生专业人士。</p><p><a href="/">返回官网</a></p></body></html>`,
     );
   });
 
@@ -289,7 +307,7 @@ async function main(): Promise<void> {
 
   const port = Number(process.env.PORT) || 5173;
   app.listen(port, () => {
-    console.log(`Maiyemed listening on http://localhost:${port}`);
+    console.log(`Maiyimed listening on http://localhost:${port}`);
     console.log(`public  http://localhost:${port}/`);
     console.log(`admin   http://localhost:${port}/admin`);
   });

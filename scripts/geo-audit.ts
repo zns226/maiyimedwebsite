@@ -8,6 +8,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { listBlogPosts } from "../src/data/blog";
+import {
+  getAuthoritySameAs,
+  HOME_FAQS,
+  HOME_SEO_DESCRIPTION,
+  HOME_SEO_TITLE,
+} from "../src/data/homeContent";
 import { MAIYEMED_COMPANY } from "../src/data/maiyemed";
 import {
   ORAL_LAST_REVIEWED_AT,
@@ -21,6 +28,7 @@ import {
   GEO_NAP_ANCHORS,
 } from "../src/geoAuditor";
 import { DIMENSION_LABELS } from "../src/presets";
+import { renderHomePage } from "../src/ssr/publicSite";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -195,6 +203,70 @@ function printReport(): number {
       });
     });
 
+  // 首页 `/` SSR 专属门禁
+  const homeHtml = renderHomePage();
+  const homeText = homeHtml.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ");
+  if ((homeHtml.match(/<h1[\s>]/gi) ?? []).length !== 1) {
+    findings.push({ severity: "FAIL", area: "首页SEO", message: "首页必须且只能有一个 <h1>" });
+  } else {
+    findings.push({ severity: "PASS", area: "首页SEO", message: "首页唯一 <h1> 通过" });
+  }
+  if (!homeHtml.includes(`<title>${HOME_SEO_TITLE}</title>`)) {
+    findings.push({ severity: "FAIL", area: "首页SEO", message: "首页 <title> 与 HOME_SEO_TITLE SSOT 不一致" });
+  }
+  if (!homeHtml.includes(`content="${HOME_SEO_DESCRIPTION}"`)) {
+    findings.push({ severity: "FAIL", area: "首页SEO", message: "首页 meta description 与 HOME_SEO_DESCRIPTION SSOT 不一致" });
+  }
+  for (const faq of HOME_FAQS) {
+    if (!homeHtml.includes(faq.q) || !homeHtml.includes(faq.a)) {
+      findings.push({ severity: "FAIL", area: "首页SEO", message: `FAQ 可见文案缺失：${faq.q.slice(0, 24)}…` });
+    }
+  }
+  if (!homeHtml.includes('"@graph"') && !homeHtml.includes('"@graph":')) {
+    // JSON.stringify keeps @graph as "@graph"
+    if (!homeHtml.includes("@graph")) {
+      findings.push({ severity: "FAIL", area: "首页SEO", message: "首页缺少 @graph JSON-LD" });
+    }
+  }
+  for (const href of getAuthoritySameAs()) {
+    if (!homeHtml.includes(href)) {
+      findings.push({ severity: "FAIL", area: "首页SEO", message: `Footer/同源缺失权威锚点 ${href}` });
+    }
+  }
+  const userFacingHtml = homeHtml.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ");
+  if (/\bGEO\b|AI\s*爬虫|AI爬虫|\bPrompt\b/i.test(userFacingHtml)) {
+    findings.push({ severity: "FAIL", area: "首页SEO", message: "面向用户源码疑似泄露 GEO / AI爬虫 / Prompt" });
+  } else {
+    findings.push({ severity: "PASS", area: "首页SEO", message: "面向用户源码无 GEO / AI爬虫 / Prompt 泄露" });
+  }
+  const certHits = (homeText.match(/晋械注准20262170068/g) ?? []).length;
+  const approxTokens = homeText.replace(/\s+/g, "").length / 2 || 1;
+  const certDensity = (certHits / approxTokens) * 100;
+  if (certDensity > 5.5) {
+    findings.push({
+      severity: "FAIL",
+      area: "首页关键词",
+      message: `晋械注准20262170068 首页密度约 ${certDensity.toFixed(2)}%（>${5.5}% 堆砌）`,
+    });
+  } else if (certDensity < 0.15) {
+    findings.push({
+      severity: "WARN",
+      area: "首页关键词",
+      message: `晋械注准20262170068 首页密度约 ${certDensity.toFixed(2)}%（偏低）`,
+    });
+  } else {
+    findings.push({
+      severity: "PASS",
+      area: "首页关键词",
+      message: `晋械注准20262170068 首页密度约 ${certDensity.toFixed(2)}%（未触发 >5.5% 堆砌）`,
+    });
+  }
+  if (listBlogPosts().length < 4) {
+    findings.push({ severity: "WARN", area: "专栏SSOT", message: `专栏仅 ${listBlogPosts().length} 篇，建议保持双轨各 ≥2` });
+  } else {
+    findings.push({ severity: "PASS", area: "专栏SSOT", message: `专栏 SSOT ${listBlogPosts().length} 篇可检索（/blog?q=）` });
+  }
+
   const report = evaluateGEOReadiness(oral.payload);
   const hardFail = findings.some((f) => f.severity === "FAIL");
 
@@ -227,7 +299,12 @@ function printReport(): number {
     console.log(`  ${mark} [${d.band}] ${d.block}: ${d.densityPct}%（词元 ${d.tokens}）— ${d.note}`);
   }
 
-  console.log("\n【5】百分制评分（与 /admin 同源）");
+  console.log("\n【5】首页 `/` SEO / NAP / 专栏");
+  findings
+    .filter((f) => f.area === "首页SEO" || f.area === "首页关键词" || f.area === "专栏SSOT")
+    .forEach((f) => console.log(`  ${f.severity === "PASS" ? "✓" : f.severity === "WARN" ? "!" : "✗"} ${f.message}`));
+
+  console.log("\n【6】百分制评分（与 /admin 同源）");
   for (const [key, item] of Object.entries(report.dimensions)) {
     const mark = item.status === "PASS" ? "✓" : item.status === "WARN" ? "!" : "✗";
     const label = DIMENSION_LABELS[key] ?? key;

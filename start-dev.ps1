@@ -16,7 +16,7 @@ $publicUrl = "http://localhost:$Port/"
 $adminUrl = "http://localhost:$Port/admin"
 
 Write-Host ""
-Write-Host "Maiyemed 麦叶医疗 · 本地开发启动" -ForegroundColor Cyan
+Write-Host "Maiyimed 迈亿医疗 · 本地开发启动" -ForegroundColor Cyan
 Write-Host ("-" * 48)
 
 # 确保本地 tsx / npm 可用（Cursor 内置 node 兜底）

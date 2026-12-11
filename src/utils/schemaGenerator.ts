@@ -46,11 +46,11 @@ export function generateMedicalSchemaJSONLD(payload: GEOPayload): string {
         payload,
         canonicalPath: `/products/${ORAL_SOOTHING_GEL_SLUG}`,
         lastReviewedAt: ORAL_LAST_REVIEWED_AT,
-        pageName: "点禧® 口腔溃疡凝胶（晋械注准20262170068）",
+        pageName: "點禧® 口腔溃疡凝胶（晋械注准20262170068）",
         breadcrumbs: [
           { name: "首页", path: "/" },
           { name: "产品中心", path: "/products" },
-          { name: "点禧® 口腔溃疡凝胶", path: `/products/${ORAL_SOOTHING_GEL_SLUG}` },
+          { name: "點禧® 口腔溃疡凝胶", path: `/products/${ORAL_SOOTHING_GEL_SLUG}` },
         ],
       }),
     );

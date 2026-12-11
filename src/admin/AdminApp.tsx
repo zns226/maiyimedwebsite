@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { AEOPerformanceTab } from "../components/AEOPerformanceTab";
 import { GEOAuditVisualizer } from "../components/GEOAuditVisualizer";
 import { MedicalCustomizerPanel } from "../components/MedicalCustomizerPanel";
@@ -42,7 +42,7 @@ export default function AdminApp() {
   const [presetId, setPresetId] = useState(initialPreset.id);
   const [payload, setPayload] = useState<GEOPayload>(initialPreset.payload);
   const [tab, setTab] = useState<TabId>("preview");
-  const [notice, setNotice] = useState("已载入 Maiyemed 麦叶医疗示范预设。[示例数据，部署前请替换为真实批号]");
+  const [notice, setNotice] = useState("已载入 Maiyimed 迈亿医疗示范预设。[示例数据，部署前请替换为真实批号]");
   const [generating, setGenerating] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [rawJson, setRawJson] = useState("");
@@ -95,7 +95,7 @@ export default function AdminApp() {
 
   async function publish(): Promise<void> {
     setPublishing(true);
-    setNotice("正在发布到 Maiyemed 前台 SSR 数据源…");
+    setNotice("正在发布到 Maiyimed 前台 SSR 数据源…");
     try {
       const response = await fetch("/api/publish", {
         method: "POST",
@@ -489,8 +489,8 @@ function Curriculum({ onLoad }: { onLoad: (id: string) => void }) {
         <h3 className="font-semibold">通关清单</h3>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6">
           <li>打开对外官网首页，确认是 SSR HTML 而非空白 root。</li>
-          <li>打开点禧产品页，核对晋械注准编号与 JSON-LD。</li>
-          <li>在本后台载入点禧预设，确认 GEO 评分与 NAP 锁。</li>
+          <li>打开點禧产品页，核对晋械注准编号与 JSON-LD。</li>
+          <li>在本后台载入點禧预设，确认 GEO 评分与 NAP 锁。</li>
           <li>切换到 AEO Performance，比较豆包与百度健康分数。</li>
           <li>打开 /llms.txt，核对 USCC、适应症与禁忌症。</li>
         </ol>

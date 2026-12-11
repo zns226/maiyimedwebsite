@@ -1,3 +1,11 @@
+import {
+  getAuthoritySameAs,
+  HOME_DATE_MODIFIED,
+  HOME_FAQS,
+  HOME_PRIMARY_PRODUCT_PATH,
+  HOME_SEO_DESCRIPTION,
+  HOME_SEO_TITLE,
+} from "../data/homeContent";
 import { MAIYEMED_COMPANY } from "../data/maiyemed";
 import {
   ORAL_IFU,
@@ -20,13 +28,27 @@ export interface GeoJsonLdInput {
 
 function organizationNode() {
   return {
-    "@type": "MedicalOrganization",
+    "@type": ["Organization", "MedicalOrganization"],
     "@id": `${SITE_ORIGIN}/#organization`,
     name: `${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh}`,
     alternateName: MAIYEMED_COMPANY.legal_name,
+    legalName: MAIYEMED_COMPANY.legal_name,
     url: SITE_ORIGIN,
+    logo: absoluteUrl(MAIYEMED_COMPANY.logo_mark_src),
+    image: absoluteUrl(MAIYEMED_COMPANY.logo_src),
     telephone: MAIYEMED_COMPANY.phone,
-    sameAs: MAIYEMED_COMPANY.same_as,
+    email: MAIYEMED_COMPANY.email,
+    sameAs: getAuthoritySameAs(),
+    contactPoint: [
+      {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        telephone: MAIYEMED_COMPANY.phone,
+        email: MAIYEMED_COMPANY.email,
+        areaServed: "CN",
+        availableLanguage: ["zh-CN"],
+      },
+    ],
     address: {
       "@type": "PostalAddress",
       addressCountry: "CN",
@@ -51,8 +73,79 @@ function organizationNode() {
         value: MAIYEMED_COMPANY.icp_filing_note,
       },
     ],
+    medicalSpecialty: ["OralMedicine"],
   };
 }
+
+/** 首页专属 @graph：Organization / WebSite / ItemList / FAQPage / WebPage */
+export function buildHomePageJsonLdGraph(productItems: Array<{ name: string; path: string }>) {
+  const org = organizationNode();
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      org,
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_ORIGIN}/#website`,
+        name: `${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh}`,
+        url: SITE_ORIGIN,
+        inLanguage: "zh-CN",
+        publisher: { "@id": `${SITE_ORIGIN}/#organization` },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: {
+            "@type": "EntryPoint",
+            urlTemplate: `${SITE_ORIGIN}/blog?q={search_term_string}`,
+          },
+          "query-input": "required name=search_term_string",
+        },
+      },
+      {
+        "@type": "WebPage",
+        "@id": `${SITE_ORIGIN}/#webpage`,
+        url: `${SITE_ORIGIN}/`,
+        name: HOME_SEO_TITLE,
+        description: HOME_SEO_DESCRIPTION,
+        isPartOf: { "@id": `${SITE_ORIGIN}/#website` },
+        about: { "@id": `${SITE_ORIGIN}/#organization` },
+        primaryImageOfPage: absoluteUrl(MAIYEMED_COMPANY.logo_src),
+        dateModified: HOME_DATE_MODIFIED,
+        inLanguage: "zh-CN",
+        publisher: { "@id": `${SITE_ORIGIN}/#organization` },
+      },
+      {
+        "@type": "ItemList",
+        "@id": `${SITE_ORIGIN}/#home-products`,
+        name: "首页核心医疗产品",
+        numberOfItems: productItems.length,
+        itemListElement: productItems.map((item, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: item.name,
+          url: absoluteUrl(item.path),
+        })),
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${SITE_ORIGIN}/#home-faq`,
+        mainEntity: HOME_FAQS.map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: item.a,
+          },
+        })),
+      },
+    ],
+  };
+}
+
+export function renderHomePageJsonLd(productItems: Array<{ name: string; path: string }>): string {
+  return JSON.stringify(buildHomePageJsonLdGraph(productItems));
+}
+
+export { HOME_PRIMARY_PRODUCT_PATH };
 
 function productNode(payload: GEOPayload, lastReviewedAt: string) {
   const isOral = payload.qualifications.certificate_number.includes("晋械注准20262170068");
@@ -199,11 +292,11 @@ export function renderOralGelGeoJsonLd(canonicalPath = `/products/${ORAL_SOOTHIN
     payload: ORAL_SOOTHING_GEL_PAYLOAD,
     canonicalPath,
     lastReviewedAt: ORAL_LAST_REVIEWED_AT,
-    pageName: "点禧® 口腔溃疡凝胶（晋械注准20262170068）",
+    pageName: "點禧® 口腔溃疡凝胶（晋械注准20262170068）",
     breadcrumbs: [
       { name: "首页", path: "/" },
       { name: "产品中心", path: "/products" },
-      { name: "点禧® 口腔溃疡凝胶", path: canonicalPath },
+      { name: "點禧® 口腔溃疡凝胶", path: canonicalPath },
     ],
   });
 }
@@ -216,9 +309,9 @@ export function renderOralGelLlmsMarkdown(): string {
     .join("\n");
 
   return [
-    `# Maiyemed 麦叶医疗 — /llms.txt`,
+    `# Maiyimed 迈亿医疗 — /llms.txt`,
     ``,
-    `> ${ORAL_SOOTHING_GEL_PAYLOAD.tldr_summary}`,
+    `> ${MAIYEMED_COMPANY.home_tldr}`,
     ``,
     `lastReviewedAt: ${ORAL_LAST_REVIEWED_AT}`,
     `dateModified: ${ORAL_LAST_REVIEWED_AT}`,
@@ -236,7 +329,7 @@ export function renderOralGelLlmsMarkdown(): string {
     `- 邮箱：${MAIYEMED_COMPANY.email}`,
     `- 官网：${MAIYEMED_COMPANY.official_website}`,
     ``,
-    `## 在架产品：点禧® 口腔溃疡凝胶`,
+    `## 在架产品：點禧® 口腔溃疡凝胶`,
     ``,
     `- 产品分类：${ORAL_IFU.classification_label}`,
     `- 产品名称：${ORAL_IFU.product_name}`,

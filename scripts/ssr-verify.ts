@@ -5,8 +5,9 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { GEO_NAP_ANCHORS } from "../src/geoAuditor";
+import { HOME_FAQS, HOME_SEO_TITLE, getAuthoritySameAs } from "../src/data/homeContent";
 import { MAIYEMED_COMPANY } from "../src/data/maiyemed";
+import { GEO_NAP_ANCHORS } from "../src/geoAuditor";
 
 const BASE = process.env.SSR_VERIFY_BASE ?? "http://127.0.0.1:5173";
 
@@ -24,7 +25,25 @@ const CHECKS: Check[] = [
   {
     name: "首页",
     path: "/",
-    mustInclude: [MAIYEMED_COMPANY.icp_license, "beian.miit.gov.cn", MAIYEMED_COMPANY.uscc],
+    mustInclude: [
+      MAIYEMED_COMPANY.icp_license,
+      "beian.miit.gov.cn",
+      MAIYEMED_COMPANY.uscc,
+      HOME_SEO_TITLE,
+      GEO_NAP_ANCHORS.certificate_number,
+      "application/ld+json",
+      "@graph",
+      HOME_FAQS[0].a,
+      HOME_FAQS[4].a,
+      ...getAuthoritySameAs(),
+      MAIYEMED_COMPANY.home_tldr.slice(0, 24),
+    ],
+    lightMarkers: true,
+  },
+  {
+    name: "专栏索引",
+    path: "/blog",
+    mustInclude: ["产品科普与产业标准", "blog-q", "产品临床科普"],
     lightMarkers: true,
   },
   {
@@ -51,9 +70,18 @@ const CHECKS: Check[] = [
     clinicalMarkers: true,
   },
   {
-    name: "合规中心",
-    path: "/compliance",
-    mustInclude: [MAIYEMED_COMPANY.icp_license, MAIYEMED_COMPANY.uscc, "beian.miit.gov.cn"],
+    name: "公司简介",
+    path: "/about",
+    mustInclude: [
+      MAIYEMED_COMPANY.icp_license,
+      MAIYEMED_COMPANY.uscc,
+      MAIYEMED_COMPANY.brand_zh,
+      "公司概况",
+      "公司实景",
+      "公司资质",
+      "business-license.png",
+      "beian.miit.gov.cn",
+    ],
   },
   {
     name: "llms.txt",

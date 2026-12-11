@@ -1,5 +1,27 @@
+import {
+  BLOG_TRACK_LABEL,
+  findBlogPost,
+  listBlogByTrack,
+  listBlogPosts,
+  searchBlogPosts,
+  type BlogPost,
+  type BlogTrack,
+} from "../data/blog";
+import {
+  HOME_FAQS,
+  HOME_PRIMARY_PRODUCT_PATH,
+  HOME_SEO_DESCRIPTION,
+  HOME_SEO_TITLE,
+} from "../data/homeContent";
 import { MAIYEMED_COMPANY, type PublishedPage, type ProductVisual } from "../data/maiyemed";
-import { ORAL_LAST_REVIEWED_AT, ORAL_SOOTHING_GEL_SLUG } from "../data/products/oral-soothing-gel";
+import { getProductBySlug } from "../data/products";
+import {
+  ORAL_IFU,
+  ORAL_LAST_REVIEWED_AT,
+  ORAL_PONY_REPORT,
+  ORAL_SOOTHING_GEL_DOCUMENTS,
+  ORAL_SOOTHING_GEL_SLUG,
+} from "../data/products/oral-soothing-gel";
 import {
   findPublishedClinical,
   findPublishedProduct,
@@ -9,7 +31,7 @@ import {
 import { materialize } from "../materialize";
 import { generateMedicalSchemaJSONLD } from "../utils/schemaGenerator";
 import { escapeHtml } from "./escapeHtml";
-import { renderOralGelLlmsMarkdown } from "./geoJsonLd";
+import { renderHomePageJsonLd, renderOralGelLlmsMarkdown } from "./geoJsonLd";
 import { renderOralSoothingGelPage } from "./oralSoothingGelPage";
 import {
   absoluteUrl,
@@ -19,110 +41,344 @@ import {
   renderVisualIllustration,
 } from "./siteChrome";
 
-function productCard(page: PublishedPage): string {
+function pickProductPhoto(page: PublishedPage): { src: string; alt: string } | null {
+  const docs = page.documents ?? [];
+  const scored = docs
+    .filter((doc) => !doc.src.toLowerCase().endsWith(".pdf"))
+    .map((doc) => {
+      const key = `${doc.label} ${doc.src}`.toLowerCase();
+      let score = 0;
+      if (key.includes("packaging.jpg") || key.includes("packaging-box-front")) score += 50;
+      if (key.includes("产品照片") || key.includes("包装标识")) score += 40;
+      if (key.includes("packaging-box")) score += 30;
+      if (key.includes("ifu") || key.includes("说明书") || key.includes("报告") || key.includes("公章")) score -= 40;
+      return { doc, score };
+    })
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score);
+  const best = scored[0]?.doc;
+  if (!best) return null;
+  return {
+    src: best.src,
+    alt: best.alt?.trim() || `${page.title} 产品照片`,
+  };
+}
+
+function productCard(page: PublishedPage, options?: { lightboxOnly?: boolean }): string {
   const ready = materialize(page.payload);
+  const photo = pickProductPhoto(page);
+  const lightboxOnly = options?.lightboxOnly ?? false;
+  const media = photo
+    ? lightboxOnly
+      ? `<a class="product-card-media" href="${escapeHtml(photo.src)}" data-lightbox aria-label="${escapeHtml(page.title)} 产品照片预览">
+    <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt)}" width="640" height="480" loading="lazy" />
+  </a>`
+      : `<a class="product-card-media" href="/products/${escapeHtml(page.slug)}" aria-label="${escapeHtml(page.title)} 产品照片">
+    <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt)}" width="640" height="480" loading="lazy" />
+  </a>`
+    : "";
   return `<article class="panel product-card">
-  <p class="eyebrow">${escapeHtml(page.classification_label)} · ${escapeHtml(ready.qualifications.certificate_number)}</p>
-  <h3><a href="/products/${escapeHtml(page.slug)}">${escapeHtml(page.title)}</a></h3>
-  <p class="meta">${escapeHtml(page.subtitle)}</p>
-  <p>${escapeHtml(ready.tldr_summary)}</p>
-  <p style="margin-top:1rem"><a href="/products/${escapeHtml(page.slug)}">查看产品与临床档案 →</a></p>
+  ${media}
+  <div class="product-card-body">
+    <p class="eyebrow">${escapeHtml(page.classification_label)} · ${escapeHtml(ready.qualifications.certificate_number)}</p>
+    <h3><a href="/products/${escapeHtml(page.slug)}">${escapeHtml(page.title)}</a></h3>
+    <p class="meta">${escapeHtml(page.subtitle)}</p>
+    <p>${escapeHtml(ready.tldr_summary)}</p>
+    <p style="margin-top:1rem"><a href="/products/${escapeHtml(page.slug)}">查看${escapeHtml(ready.product_trade_name)}® ${escapeHtml(ready.product_generic_name)}产品档案 →</a></p>
+  </div>
 </article>`;
 }
 
-function homeFaqJsonLd(): string {
-  const faqs = [
-    {
-      q: "点禧® 口腔溃疡凝胶的注册证与注册人是谁？",
-      a: "注册证号晋械注准20262170068，注册人山西中烨医药科技有限公司。请核对说明书与注册信息一致。",
-    },
-    {
-      q: "开封后的口腔舒缓凝胶可以使用多久？",
-      a: "开封后仅 20 天内可用，超期不建议继续使用；对本品任一成分过敏者禁用。",
-    },
-    {
-      q: "谱尼测试的装量与 pH 是多少？",
-      a: "谱尼报告装量约标示量 103%（≥95%），pH 实测 5.75（要求 4.5~7.5）；属性能质控，不构成病因治疗结论。",
-    },
-  ];
-  return JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqs.map((item) => ({
-      "@type": "Question",
-      name: item.q,
-      acceptedAnswer: { "@type": "Answer", text: item.a },
-    })),
-  });
+function homeProductMatrixCard(page: PublishedPage): string {
+  const ssot = getProductBySlug(page.slug);
+  const ready = materialize(ssot?.payload ?? page.payload);
+  const docs = ssot?.documents ?? page.documents ?? [];
+  const photo = pickProductPhoto({ ...page, documents: [...docs] });
+  const trade = ready.product_trade_name;
+  const generic = ready.product_generic_name;
+  const indications = (ready.indications ?? []).slice(0, 4).map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+  const mechanism = (ready.mechanism_steps ?? [])
+    .map((step) => step.title.replace(/^[①②③]\s*/, ""))
+    .join(" → ");
+  const boundaries = (ready.contraindications ?? []).slice(0, 2).map((item) => escapeHtml(item)).join("；");
+  const media = photo
+    ? `<a class="product-card-media" href="/products/${escapeHtml(page.slug)}" aria-label="进入${escapeHtml(trade)}® ${escapeHtml(generic)}产品档案">
+    <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt)}" width="640" height="480" loading="lazy" />
+  </a>`
+    : "";
+  return `<article class="panel product-card" data-product-slug="${escapeHtml(page.slug)}">
+  ${media}
+  <div class="product-card-body">
+    <p class="eyebrow">${escapeHtml(page.classification_label)} · <span class="tabular">${escapeHtml(ready.qualifications.certificate_number)}</span></p>
+    <h3><a href="/products/${escapeHtml(page.slug)}">${escapeHtml(trade)}® ${escapeHtml(generic)}</a></h3>
+    <p class="meta">适用人群与场景</p>
+    <ul style="margin:.35rem 0 .85rem;padding-left:1.1rem;color:#475569;font-size:.92rem">${indications}</ul>
+    <p style="margin:0 0 .85rem;color:#334155;font-size:.92rem;line-height:1.65"><strong>物理成膜机理：</strong>${escapeHtml(mechanism || "卡波姆物理屏障成膜")}</p>
+    <p class="boundary-note">安全边界：${boundaries || "请核对现行说明书禁忌与注意事项。"}</p>
+    <p style="margin-top:1rem"><a href="/products/${escapeHtml(page.slug)}">查看${escapeHtml(trade)}® ${escapeHtml(generic)}完整档案 →</a></p>
+  </div>
+</article>`;
+}
+
+function renderHomeMechanism(steps: Array<{ title: string; body: string }>): string {
+  const cards = steps
+    .map(
+      (item, index) =>
+        `<article class="flow-step" aria-label="机理步骤 ${index + 1}">
+          <div class="n">${index + 1}</div>
+          <h3 style="margin:.2rem 0 .45rem;color:var(--navy);font-size:1.02rem">${escapeHtml(item.title)}</h3>
+          <p style="margin:0;color:#475569;font-size:.92rem">${escapeHtml(item.body)}</p>
+        </article>`,
+    )
+    .join("");
+  return `
+<figure class="panel" style="padding:1.25rem 1.35rem;margin:0">
+  <svg viewBox="0 0 720 64" role="img" aria-label="耐唾液冲刷三步：弱中性唾液水环境，羧基电离撑开三维网状结构，氢键与物理缠结" style="width:100%;height:auto;margin-bottom:1rem">
+    <defs>
+      <marker id="home-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#0D9488"/></marker>
+    </defs>
+    <rect x="8" y="12" width="180" height="40" rx="10" fill="#F0FDFA" stroke="#99F6E4"/>
+    <text x="98" y="37" text-anchor="middle" fill="#0F2942" font-size="13" font-family="IBM Plex Sans, Noto Sans SC, sans-serif">弱中性唾液水环境</text>
+    <line x1="198" y1="32" x2="248" y2="32" stroke="#0D9488" stroke-width="2" marker-end="url(#home-arrow)"/>
+    <rect x="258" y="12" width="210" height="40" rx="10" fill="#EFF6FF" stroke="#BFDBFE"/>
+    <text x="363" y="37" text-anchor="middle" fill="#0F2942" font-size="13" font-family="IBM Plex Sans, Noto Sans SC, sans-serif">羧基电离 · 三维网状</text>
+    <line x1="478" y1="32" x2="528" y2="32" stroke="#0D9488" stroke-width="2" marker-end="url(#home-arrow)"/>
+    <rect x="538" y="12" width="174" height="40" rx="10" fill="#FFFBEB" stroke="#FDE68A"/>
+    <text x="625" y="37" text-anchor="middle" fill="#0F2942" font-size="13" font-family="IBM Plex Sans, Noto Sans SC, sans-serif">氢键 + 物理缠结</text>
+  </svg>
+  <div class="flow">${cards}</div>
+  <figcaption style="margin-top:1rem;color:var(--muted);font-size:.84rem">物理因果链示意：耐唾液冲刷成膜依赖卡波姆羧基电离与黏蛋白相互作用，不构成超说明书疗效承诺。</figcaption>
+</figure>`;
+}
+
+function renderBlogTeaserCard(post: BlogPost): string {
+  return `<article class="panel blog-card">
+    <span class="badge-soft">${escapeHtml(BLOG_TRACK_LABEL[post.track])}</span>
+    <h3><a href="/blog/${escapeHtml(post.slug)}">${escapeHtml(post.title)}</a></h3>
+    <p style="margin:0;color:#475569;font-size:.92rem;line-height:1.65">${escapeHtml(post.summary)}</p>
+    <p class="meta" style="margin-top:.75rem">审校更新 ${escapeHtml(post.reviewed_on)}</p>
+  </article>`;
 }
 
 export function renderHomePage(): string {
   const products = listPublishedProducts();
+  const photos = MAIYEMED_COMPANY.company_photos;
+  const lead = products.find((page) => page.slug === ORAL_SOOTHING_GEL_SLUG) ?? products[0];
+  const ready = lead
+    ? materialize(getProductBySlug(lead.slug)?.payload ?? lead.payload)
+    : null;
+  const clinicalPosts = listBlogByTrack("clinical", 3);
+  const industryPosts = listBlogByTrack("industry", 3);
+  const mechanismSteps = ready?.mechanism_steps ?? [];
+  const tableHead = (ready?.comparison_table.headers ?? [])
+    .map((item) => `<th scope="col">${escapeHtml(item)}</th>`)
+    .join("");
+  const tableRows = (ready?.comparison_table.rows ?? [])
+    .map((row) => {
+      const [first, ...rest] = row;
+      return `<tr><th scope="row">${escapeHtml(first ?? "")}</th>${rest.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`;
+    })
+    .join("");
+  const productDocs = ORAL_SOOTHING_GEL_DOCUMENTS.filter((doc) =>
+    /ifu|pony-report-p|packaging(?:-box-front)?\.jpg|seal/i.test(doc.src),
+  );
+  const faqHtml = HOME_FAQS.map(
+    (item) => `<details><summary>${escapeHtml(item.q)}</summary><p>${escapeHtml(item.a)}</p></details>`,
+  ).join("");
+
   const body = `
-<section class="hero-pad section-alt">
-  <div class="wrap grid split-hero anim">
-    <div>
-      <p class="eyebrow">第二类医疗器械 · 晋械注准20262170068 · 点禧® DIANXI</p>
-      <h1 style="font-size:clamp(2rem,4vw,3rem);line-height:1.15;letter-spacing:-.03em;color:var(--navy);margin:.7rem 0 0">点禧® 口腔溃疡凝胶</h1>
-      <p class="lede" style="margin-top:1rem">${escapeHtml(MAIYEMED_COMPANY.site_tagline)}</p>
-      <p style="color:#475569;max-width:36rem">用于口腔溃疡、口腔炎症、义齿佩戴与口腔术后创面疼痛缓解。规格 1g/支；不含激素与抗生素；谱尼测试致病菌未检出、装量约标示量 103%、pH 实测 5.75（要求 4.5~7.5）。</p>
-      <div style="display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.5rem">
-        <a class="btn btn-teal" href="/products/oral-soothing-gel">查看口腔舒缓凝胶</a>
-        <a class="btn btn-outline-light" href="/clinical/oral-soothing-gel">谱尼测试与机理</a>
-      </div>
+<section class="hero-pad home-hero" aria-labelledby="home-h1">
+  <div class="wrap anim" style="max-width:48rem">
+    <p class="eyebrow">${escapeHtml(`${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh}`)} · Ⅱ类口腔创面护理器械档案</p>
+    <h1 id="home-h1" style="font-size:clamp(1.85rem,4vw,2.75rem);line-height:1.18;letter-spacing:-.03em;color:var(--navy);margin:.7rem 0 0">迈亿医疗｜第二类口腔溃疡凝胶合规档案与产业服务</h1>
+    <div class="tldr-card" style="margin-top:1.35rem">
+      <span class="tag">核心定位概要</span>
+      <h2 style="margin:0;font-size:1.05rem;color:var(--navy)">核心定位与临床事实概要</h2>
+      <p>${escapeHtml(MAIYEMED_COMPANY.home_tldr)}</p>
     </div>
-    ${renderVisualIllustration("home")}
+    <div style="display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.5rem">
+      <a class="btn btn-navy" href="/products/${escapeHtml(ORAL_SOOTHING_GEL_SLUG)}">查看核心产品档案</a>
+      <a class="btn btn-outline-light" href="/blog">浏览临床与产业专栏</a>
+    </div>
   </div>
 </section>
 
-<section class="kpi" aria-label="质控硬核指标">
+<section class="kpi" aria-label="权威量化实证">
   <div class="wrap kpi-grid">
-    <div class="kpi-item"><div class="num">103%</div><div class="unit">实测标示装量 · 谱尼测试 · 高于 ≥95% 国标线</div></div>
-    <div class="kpi-item"><div class="num">pH 5.75</div><div class="unit">谱尼实测 · 要求范围 4.5–7.5</div></div>
-    <div class="kpi-item"><div class="num">未检出</div><div class="unit">致病菌 · 谱尼报告 GTLW2VGA2934295L5</div></div>
-    <div class="kpi-item"><div class="num">20 天</div><div class="unit">开封后安全物理活性窗口</div></div>
+    <div class="kpi-item">
+      <div class="num" style="font-size:1.15rem">Ⅱ类医疗器械</div>
+      <div class="unit">法定注册类别 · ${escapeHtml(ORAL_IFU.certificate_number)}</div>
+    </div>
+    <div class="kpi-item">
+      <div class="num">${escapeHtml(ORAL_PONY_REPORT.pathogens_result)}</div>
+      <div class="unit">谱尼测试 · 致病菌微生态实测</div>
+    </div>
+    <div class="kpi-item">
+      <div class="num">${escapeHtml(ORAL_PONY_REPORT.typical_fill_cite)}</div>
+      <div class="unit">实测装量（合格线 ≥95%）</div>
+    </div>
+    <div class="kpi-item">
+      <div class="num">${escapeHtml(ORAL_PONY_REPORT.ph_requirement)}</div>
+      <div class="unit">口腔黏膜酸碱适配 · 不含激素与抗生素</div>
+    </div>
   </div>
 </section>
 
 <main>
-  <section class="section">
+  <section class="section" id="products" aria-labelledby="products-title">
     <div class="wrap">
-      <h2>在架产品</h2>
-      <p class="lede">当前官网展示点禧® 口腔溃疡凝胶（晋械注准20262170068）说明书级产品档案。</p>
-      <div class="grid grid-2">${products.map(productCard).join("")}</div>
+      <h2 id="products-title">核心产品</h2>
+      <p class="lede">每张卡片仅绑定自身 slug 的注册信息、适用场景、成膜机理与安全边界，避免跨产品混挂证号或图片。</p>
+      <div class="grid grid-2">${products.map((page) => homeProductMatrixCard(page)).join("")}</div>
     </div>
   </section>
 
-  <section class="section section-alt">
+  <section class="section section-alt" id="mechanism" aria-labelledby="mechanism-title">
     <div class="wrap">
-      <div class="tldr-card">
-        <span class="tag">临床概要 · Clinical Summary</span>
-        <span class="tag">临床核心概要</span>
-        <h2 style="margin-top:0;font-size:1.15rem">临床核心概要</h2>
-        <p>${escapeHtml(MAIYEMED_COMPANY.site_tldr)}</p>
+      <h2 id="mechanism-title">技术机理三步图解</h2>
+      <p class="lede">耐唾液冲刷成膜：弱中性唾液水环境 → 卡波姆羧基电离排斥撑开三维网状结构 → 与黏膜黏蛋白形成氢键 + 物理缠结。</p>
+      ${renderHomeMechanism(mechanismSteps)}
+      <h2 id="compare-title" style="margin-top:2.5rem">首页选型横向对比</h2>
+      <p class="lede">对称呈现适用场景、耐唾液留存原理、实测依据与局限禁忌边界；对照物理屏障凝胶、含激素/局麻涂剂、普通漱口水与传统贴膜。</p>
+      <div class="compare-wrap">
+        <table>
+          <caption>口腔创面护理常见剂型选型对照（事实口径以各自说明书/注册文件为准）</caption>
+          <thead><tr>${tableHead}</tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table>
       </div>
     </div>
   </section>
 
-  <section class="section">
-    <div class="wrap" style="max-width:48rem">
-      <p class="eyebrow">使用前核对</p>
-      <h2 style="font-size:clamp(1.35rem,2.4vw,1.75rem);color:var(--navy);margin:.35rem 0 1.1rem">常见问题</h2>
-      <div class="faq">
-        <details open><summary>点禧® 口腔溃疡凝胶注册证与注册人？</summary><p>晋械注准20262170068，注册人山西中烨医药科技有限公司。请核对说明书与注册信息一致。</p></details>
-        <details><summary>开封后多久可用？</summary><p>开封后仅 20 天内可用，超期不建议继续使用；对本品任一成分过敏者禁用。</p></details>
-        <details><summary>谱尼测试的装量与 pH 是多少？</summary><p>谱尼报告装量约标示量 103%（≥95%），pH 实测 5.75（要求 4.5~7.5）；属性能质控，不构成病因治疗结论。</p></details>
+  <section class="section" id="archives" aria-labelledby="archives-title">
+    <div class="wrap">
+      <h2 id="archives-title">法定资质与检测原件档案</h2>
+      <p class="lede">白底卡片陈列企业主体资质与产品注册/谱尼摘要原件；点击图片灯箱放大，PDF 在新窗口打开。</p>
+      <div class="grid grid-2">
+        ${renderDocumentArchive(photos.credentials, "暂无企业资质扫描件。", {
+          columns: 2,
+          title: "企业主体资质",
+        })}
+        ${renderDocumentArchive([...productDocs], "暂无产品档案原件。", {
+          columns: 2,
+          title: `产品档案 · ${ORAL_IFU.trade_name}®（${ORAL_IFU.certificate_number}）`,
+        })}
       </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="blog" aria-labelledby="blog-title">
+    <div class="wrap">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:end">
+        <div>
+          <h2 id="blog-title" style="margin-bottom:.35rem">产品科普 + 产业标准精选</h2>
+          <p class="lede" style="margin-bottom:0">双轨并排：产品临床科普与医疗产业洞察，摘要与审校日期均服务端直出。</p>
+        </div>
+        <a class="btn btn-outline-light" href="/blog">查看全部文章 →</a>
+      </div>
+      <div class="grid grid-2" style="margin-top:1.5rem">
+        <div>
+          <h3 style="margin:0 0 .85rem;color:var(--navy);font-size:1.05rem">产品临床科普</h3>
+          <div class="grid" style="gap:.85rem">${clinicalPosts.map(renderBlogTeaserCard).join("")}</div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 .85rem;color:var(--navy);font-size:1.05rem">医疗产业洞察</h3>
+          <div class="grid" style="gap:.85rem">${industryPosts.map(renderBlogTeaserCard).join("")}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq" aria-labelledby="faq-title">
+    <div class="wrap" style="max-width:52rem">
+      <h2 id="faq-title">首页高频决策问答</h2>
+      <p class="lede">五条购买与安全决策问答完整直出，便于检索与核验；结论句含实体名与关键指标。</p>
+      <div class="faq">${faqHtml}</div>
     </div>
   </section>
 </main>`;
+
+  const productListLd = products.map((page) => {
+    const payload = getProductBySlug(page.slug)?.payload ?? page.payload;
+    const readyItem = materialize(payload);
+    return {
+      name: `${readyItem.product_trade_name}® ${readyItem.product_generic_name}`,
+      path: `/products/${page.slug}`,
+    };
+  });
+  if (productListLd.length === 0) {
+    productListLd.push({
+      name: `${ORAL_IFU.trade_name}® ${ORAL_IFU.product_name}`,
+      path: HOME_PRIMARY_PRODUCT_PATH,
+    });
+  }
+
   return renderLayout({
-    title: "Maiyemed 麦叶医疗 · 循证医疗器械与黏膜修复",
-    description: MAIYEMED_COMPANY.site_tagline,
+    title: HOME_SEO_TITLE,
+    description: HOME_SEO_DESCRIPTION,
     canonicalPath: "/",
-    jsonLd: [organizationJsonLd(), homeFaqJsonLd()],
+    ogImage: MAIYEMED_COMPANY.logo_src,
+    jsonLd: renderHomePageJsonLd(productListLd),
     body,
     pageClass: "home",
+  });
+}
+
+export function renderBlogIndexPage(options?: { track?: BlogTrack; q?: string }): string {
+  const track = options?.track;
+  const q = options?.q?.trim() ?? "";
+  const base = track ? listBlogByTrack(track, 50) : listBlogPosts();
+  const posts = q
+    ? searchBlogPosts(q, 50).filter((post) => (track ? post.track === track : true))
+    : base;
+  const cards = posts.map(renderBlogTeaserCard).join("");
+  const empty = posts.length
+    ? ""
+    : `<p class="panel" style="color:var(--muted)">未找到与「${escapeHtml(q)}」匹配的专栏文章。</p>`;
+  const body = `<main class="section"><div class="wrap">
+  <p class="eyebrow">医学与产业专栏</p>
+  <h1 style="color:var(--navy);font-size:clamp(1.7rem,3vw,2.25rem);margin:.4rem 0 1rem">产品科普与产业标准</h1>
+  <p class="lede">专栏内容均按注册证、说明书与公开检测摘要表述，不替代医务人员指导。支持站内检索（?q=）。</p>
+  <form class="panel" method="get" action="/blog" style="display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;margin-bottom:1rem">
+    <label for="blog-q" class="eyebrow" style="margin:0">检索专栏</label>
+    <input id="blog-q" name="q" value="${escapeHtml(q)}" placeholder="如：谱尼、开封、注册证" style="flex:1;min-width:12rem;padding:.55rem .7rem;border:1px solid var(--line);border-radius:.5rem" />
+    ${track ? `<input type="hidden" name="track" value="${escapeHtml(track)}" />` : ""}
+    <button class="btn btn-navy" type="submit">搜索</button>
+  </form>
+  <div class="track-tabs" role="tablist" aria-label="专栏分类">
+    <a href="/blog${q ? `?q=${encodeURIComponent(q)}` : ""}" aria-current="${track ? "false" : "true"}">全部</a>
+    <a href="/blog?track=clinical${q ? `&q=${encodeURIComponent(q)}` : ""}" aria-current="${track === "clinical" ? "true" : "false"}">${escapeHtml(BLOG_TRACK_LABEL.clinical)}</a>
+    <a href="/blog?track=industry${q ? `&q=${encodeURIComponent(q)}` : ""}" aria-current="${track === "industry" ? "true" : "false"}">${escapeHtml(BLOG_TRACK_LABEL.industry)}</a>
+  </div>
+  ${empty}
+  <div class="grid grid-2">${cards}</div>
+</div></main>`;
+  return renderLayout({
+    title: `医学与产业专栏 · ${MAIYEMED_COMPANY.brand_zh}`,
+    description: "點禧®产品临床科普与医疗器械产业合规洞察精选。",
+    canonicalPath: track ? `/blog?track=${track}` : "/blog",
+    jsonLd: organizationJsonLd(),
+    body,
+    pageClass: "blog-index",
+  });
+}
+
+export function renderBlogPostPage(slug: string): string | null {
+  const post = findBlogPost(slug);
+  if (!post) return null;
+  const body = `<main class="section"><div class="wrap" style="max-width:48rem">
+  <p class="eyebrow"><a href="/blog">专栏</a> / ${escapeHtml(BLOG_TRACK_LABEL[post.track])}</p>
+  <h1 style="color:var(--navy);font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.25;margin:.5rem 0">${escapeHtml(post.title)}</h1>
+  <p class="meta">审校更新 ${escapeHtml(post.reviewed_on)}</p>
+  <div class="panel" style="margin-top:1.25rem;line-height:1.8;color:#334155">${post.body_html}</div>
+  <p style="margin-top:1.5rem"><a href="/blog">← 返回专栏列表</a></p>
+</div></main>`;
+  return renderLayout({
+    title: `${post.title} · ${MAIYEMED_COMPANY.brand_zh}`,
+    description: post.summary,
+    canonicalPath: `/blog/${post.slug}`,
+    body,
+    pageClass: "blog-post",
   });
 }
 
@@ -132,35 +388,15 @@ export function renderProductsPage(): string {
   <p class="eyebrow">产品中心</p>
   <h1 style="color:var(--navy);font-size:2rem;margin:.4rem 0 1rem">合规产品与解决方案</h1>
   <p class="lede">以下页面均为服务端预渲染，含结构化注册信息、禁忌边界与 FAQ。</p>
-  <div class="grid grid-2">${products.map(productCard).join("")}</div>
+  <div class="grid grid-2">${products.map((page) => productCard(page)).join("")}</div>
 </div></main>`;
   return renderLayout({
-    title: "产品中心 · Maiyemed 麦叶医疗",
-    description: "Maiyemed 医疗器械与 IVD 产品目录，挂载 NMPA 注册信息与禁忌边界。",
+    title: `产品中心 · ${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh}`,
+    description: `${MAIYEMED_COMPANY.brand_zh}医疗器械与 IVD 产品目录，挂载 NMPA 注册信息与禁忌边界。`,
     canonicalPath: "/products",
     jsonLd: organizationJsonLd(),
     body,
   });
-}
-
-function hcpForm(slug: string): string {
-  return `<form class="panel" id="inquiry" method="post" action="/api/hcp-inquiry">
-  <h3 style="margin-top:0;color:var(--navy)">医生 / 采购资料索取</h3>
-  <p style="color:var(--muted);font-size:.88rem">仅接受医疗卫生专业人士与医疗机构询盘。</p>
-  <input type="hidden" name="product_slug" value="${escapeHtml(slug)}" />
-  <label style="display:block;font-size:.84rem;margin-top:.7rem">机构名称<input name="org" required style="width:100%;margin-top:.3rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:.5rem" /></label>
-  <label style="display:block;font-size:.84rem;margin-top:.7rem">角色
-    <select name="role" required style="width:100%;margin-top:.3rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:.5rem">
-      <option value="hcp">临床医生 HCP</option>
-      <option value="procurement">医院采购</option>
-      <option value="distributor">经销商</option>
-    </select>
-  </label>
-  <label style="display:block;font-size:.84rem;margin-top:.7rem">联系人<input name="name" required style="width:100%;margin-top:.3rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:.5rem" /></label>
-  <label style="display:block;font-size:.84rem;margin-top:.7rem">电话<input name="phone" required style="width:100%;margin-top:.3rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:.5rem" /></label>
-  <label style="display:block;font-size:.84rem;margin-top:.7rem">需求说明<textarea name="message" rows="4" required style="width:100%;margin-top:.3rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:.5rem"></textarea></label>
-  <button class="btn btn-navy" type="submit" style="margin-top:1rem;width:100%">提交询盘</button>
-</form>`;
 }
 
 function nmpaSidebar(page: PublishedPage): string {
@@ -181,7 +417,6 @@ function nmpaSidebar(page: PublishedPage): string {
     page.documents,
     "本产品暂未挂载扫描原件，请以下方 NMPA 合规电子备案信息为准，或联系商务索取核验材料。",
   )}
-  ${hcpForm(page.slug)}
 </aside>`;
 }
 
@@ -243,7 +478,7 @@ function renderProductOrClinical(page: PublishedPage, mode: "product" | "clinica
         <div class="grid">${quotes}</div>
       </section>
       <section style="margin-top:2rem">
-        <h2>对比矩阵</h2>
+        <h2>对照表</h2>
         <div class="panel" style="overflow:auto;padding:0">
           <table><thead><tr>${tableHead}</tr></thead><tbody>${tableRows}</tbody></table>
         </div>
@@ -297,70 +532,73 @@ export function renderClinicalPage(slug: string): string | null {
 }
 
 export function renderCompliancePage(): string {
-  const products = listPublishedProducts();
-  const rows = products
-    .map(
-      (item) =>
-        `<tr><td>${escapeHtml(item.title)}</td><td class="tabular">${escapeHtml(item.payload.qualifications.certificate_number)}</td><td>${escapeHtml(item.payload.qualifications.mah_entity)}</td><td><a href="/products/${escapeHtml(item.slug)}">产品档案</a></td></tr>`,
-    )
-    .join("");
-  const body = `<main class="section"><div class="wrap">
-  <p class="eyebrow">合规资质</p>
-  <h1 style="color:var(--navy);font-size:2rem;margin:.4rem 0 1rem">企业资质与在架产品注册对照</h1>
-  <div class="panel">
-    <dl class="meta-dl" style="margin:0;display:grid;gap:.9rem">
-      <div>
-        <dt style="margin:0;font-size:.78rem;color:var(--muted)">主办单位 / 网站名称</dt>
-        <dd style="margin:.2rem 0 0;color:var(--navy);font-weight:600">${escapeHtml(MAIYEMED_COMPANY.website_name)}</dd>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.9rem">
-        <div>
-          <dt style="margin:0;font-size:.78rem;color:var(--muted)">USCC</dt>
-          <dd class="tabular" style="margin:.2rem 0 0">${escapeHtml(MAIYEMED_COMPANY.uscc)}</dd>
-        </div>
-        <div>
-          <dt style="margin:0;font-size:.78rem;color:var(--muted)">负责人</dt>
-          <dd style="margin:.2rem 0 0">${escapeHtml(MAIYEMED_COMPANY.legal_representative)}</dd>
-        </div>
-        <div>
-          <dt style="margin:0;font-size:.78rem;color:var(--muted)">ICP</dt>
-          <dd style="margin:.2rem 0 0"><a href="${escapeHtml(MAIYEMED_COMPANY.icp_beian_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(MAIYEMED_COMPANY.icp_license)}</a></dd>
-        </div>
-        <div>
-          <dt style="margin:0;font-size:.78rem;color:var(--muted)">邮箱</dt>
-          <dd style="margin:.2rem 0 0"><a href="mailto:${escapeHtml(MAIYEMED_COMPANY.email)}">${escapeHtml(MAIYEMED_COMPANY.email)}</a></dd>
-        </div>
-      </div>
-      <div>
-        <dt style="margin:0;font-size:.78rem;color:var(--muted)">通信地址</dt>
-        <dd style="margin:.2rem 0 0;line-height:1.55">${escapeHtml(MAIYEMED_COMPANY.address)}</dd>
-      </div>
-      <div>
-        <dt style="margin:0;font-size:.78rem;color:var(--muted)">质量管理体系</dt>
-        <dd style="margin:.2rem 0 0;line-height:1.55">${escapeHtml(MAIYEMED_COMPANY.iso_status)}</dd>
-      </div>
-    </dl>
+  // 合规资质入口已下线：页脚已承载 ICP / USCC；保留路由以兼容旧链，跳转公司简介。
+  return renderAboutPage();
+}
+
+export function renderAboutPage(): string {
+  const intro = MAIYEMED_COMPANY.company_intro;
+  const photos = MAIYEMED_COMPANY.company_photos;
+  const body = `<main class="section"><div class="wrap" style="max-width:56rem">
+  <p class="eyebrow">公司简介</p>
+  <div class="brand-lockup" style="margin:.55rem 0 1rem">
+    <img src="${escapeHtml(MAIYEMED_COMPANY.logo_src)}" width="56" height="56" alt="${escapeHtml(`${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh} 标志`)}" />
+    <div>
+      <h1 style="color:var(--navy);font-size:clamp(1.7rem,3vw,2.25rem);margin:0">${escapeHtml(MAIYEMED_COMPANY.legal_name)}</h1>
+      <p class="lede" style="margin:.35rem 0 0">${escapeHtml(`${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh}`)} · 成立于 ${escapeHtml(intro.founded_on)}</p>
+    </div>
   </div>
-  <div class="panel" style="overflow:auto;margin-top:1rem;padding:0">
-    <table><thead><tr><th>产品</th><th>注册证号</th><th>MAH/注册人</th><th>页面</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="panel" style="margin-top:1.25rem">
+    <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem">公司概况</h2>
+    <p style="line-height:1.7;margin:0">${escapeHtml(intro.summary)}</p>
+  </div>
+  <div class="panel" style="margin-top:1rem">
+    <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem">公司配置</h2>
+    <p style="line-height:1.7;margin:0">${escapeHtml(intro.configuration)}</p>
+  </div>
+  <div class="panel" style="margin-top:1rem">
+    <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem">公司发展</h2>
+    <p style="line-height:1.7">${escapeHtml(intro.development.channels)}</p>
+    <p style="line-height:1.7">${escapeHtml(intro.development.products)}</p>
+    <p style="line-height:1.7;margin-bottom:0">${escapeHtml(intro.development.operations)}</p>
+  </div>
+  <div style="margin-top:1.25rem">
+    ${renderDocumentArchive(photos.facilities, "暂无公司实景照片。", {
+      columns: 3,
+      title: "公司实景",
+    })}
+  </div>
+  <div style="margin-top:1.25rem">
+    ${renderDocumentArchive(photos.credentials, "暂无资质扫描件。", {
+      columns: 2,
+      title: "公司资质",
+    })}
+  </div>
+  <div class="panel" style="margin-top:1.25rem">
+    <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem">联系与备案</h2>
+    <dl class="kv" style="margin:0">
+      <dt>热线</dt><dd>${escapeHtml(MAIYEMED_COMPANY.phone)}</dd>
+      <dt>邮箱</dt><dd><a href="mailto:${escapeHtml(MAIYEMED_COMPANY.email)}">${escapeHtml(MAIYEMED_COMPANY.email)}</a></dd>
+      <dt>USCC</dt><dd class="tabular">${escapeHtml(MAIYEMED_COMPANY.uscc)}</dd>
+      <dt>ICP</dt><dd><a href="${escapeHtml(MAIYEMED_COMPANY.icp_beian_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(MAIYEMED_COMPANY.icp_license)}</a></dd>
+      <dt>地址</dt><dd>${escapeHtml(MAIYEMED_COMPANY.address)}</dd>
+      <dt>营业执照</dt><dd><a href="${escapeHtml(photos.credentials[0]?.src ?? MAIYEMED_COMPANY.business_license_pdf)}" target="_blank" rel="noopener">查看扫描件</a></dd>
+    </dl>
+    <p style="margin:1.25rem 0 0;color:var(--navy);font-weight:600;letter-spacing:.04em">${escapeHtml(intro.motto)}</p>
   </div>
 </div></main>`;
   return renderLayout({
-    title: "合规资质 · Maiyemed 麦叶医疗",
-    description: "Maiyemed 主体资质、ICP 与在架产品 NMPA 注册证对照。",
-    canonicalPath: "/compliance",
+    title: `公司简介 · ${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh}`,
+    description: intro.summary.slice(0, 120),
+    canonicalPath: "/about",
     jsonLd: organizationJsonLd(),
     body,
   });
 }
 
-export function renderAboutPage(): string {
-  return renderCompliancePage();
-}
-
 export function renderNotFoundPage(): string {
   return renderLayout({
-    title: "页面不存在 · Maiyemed",
+    title: `页面不存在 · ${MAIYEMED_COMPANY.brand}`,
     description: "未找到该页面。",
     canonicalPath: "/",
     body: `<main class="section"><div class="wrap panel"><h1>404</h1><p>没有这个页面。<a href="/products">返回产品中心</a></p></div></main>`,
@@ -372,7 +610,9 @@ export function renderSitemapXml(): string {
   const urls = [
     "/",
     "/products",
-    "/compliance",
+    "/about",
+    "/blog",
+    ...listBlogPosts().map((item) => `/blog/${item.slug}`),
     `/products/${ORAL_SOOTHING_GEL_SLUG}`,
     `/clinical/${ORAL_SOOTHING_GEL_SLUG}`,
     `/site/${ORAL_SOOTHING_GEL_SLUG}`,
@@ -399,7 +639,7 @@ export function renderLlmsFull(): string {
   const products = listPublishedProducts();
   const blocks = products.map((item) => materialize(item.payload).syndication_bundles.llms_txt_entry);
   return [
-    `# Maiyemed /llms-full.txt`,
+    `# Maiyimed /llms-full.txt`,
     ``,
     `lastReviewedAt: ${ORAL_LAST_REVIEWED_AT}`,
     ``,

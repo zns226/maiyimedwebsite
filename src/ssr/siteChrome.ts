@@ -1,3 +1,4 @@
+import { getAuthorityAnchors, getAuthoritySameAs } from "../data/homeContent";
 import { MAIYEMED_COMPANY } from "../data/maiyemed";
 import { escapeHtml } from "./escapeHtml";
 
@@ -33,14 +34,23 @@ a{color:var(--teal);text-decoration:none}a:hover{color:var(--sky)}
 .topnav{position:sticky;top:0;z-index:50;height:68px;display:flex;align-items:center;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .topnav-inner{width:100%;display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .logo{display:inline-flex;align-items:center;gap:.65rem;color:var(--navy);font-weight:700;font-size:1.05rem;text-decoration:none}
+.logo-mark{width:2rem;height:2rem;object-fit:contain;flex:0 0 auto;display:block}
 .logo .sep{width:1px;height:1rem;background:#CBD5E1}
 .logo .zh{font-weight:500;color:var(--muted);font-size:.92rem}
-.nav-mid{display:flex;flex-wrap:wrap;gap:1.25rem;align-items:center}
-.nav-mid a{color:#334155;font-size:.92rem;position:relative;padding:.2rem 0;text-decoration:none}
+.brand-lockup{display:inline-flex;align-items:center;gap:.55rem}
+.brand-lockup img{width:2.75rem;height:2.75rem;object-fit:contain}
+.nav-mid{display:flex;flex-wrap:wrap;gap:1.05rem;align-items:center}
+.nav-mid a{color:#334155;font-size:.9rem;position:relative;padding:.2rem 0;text-decoration:none}
 .nav-mid a:hover{color:var(--navy)}
 .nav-mid a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--teal);transform:scaleX(0);transition:transform .2s ease}
 .nav-mid a:hover::after{transform:scaleX(1)}
 .nav-right{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.nav-toggle{display:none;border:1px solid #CBD5E1;background:#fff;color:var(--navy);border-radius:.5rem;padding:.45rem .7rem;font-weight:600;font-size:.84rem;cursor:pointer}
+.nav-drawer{display:none;position:fixed;inset:68px 0 0 0;background:rgba(15,41,66,.42);z-index:60}
+.nav-drawer.open{display:block}
+.nav-drawer-panel{background:#fff;border-bottom:1px solid var(--line);padding:1rem 1.25rem 1.35rem;display:grid;gap:.35rem}
+.nav-drawer-panel a{display:block;padding:.7rem .35rem;color:var(--navy);font-weight:600;text-decoration:none;border-bottom:1px solid var(--line)}
+.nav-drawer-panel a:last-child{border-bottom:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;padding:.65rem 1.1rem;border-radius:.55rem;font-weight:600;font-size:.9rem;border:1px solid transparent;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
 .btn-navy{background:var(--navy);color:#fff}.btn-navy:hover{background:#163954;color:#fff}
 .btn-teal{background:var(--teal);color:#fff}.btn-teal:hover{background:#0F766E;color:#fff}
@@ -69,9 +79,15 @@ a{color:var(--teal);text-decoration:none}a:hover{color:var(--sky)}
 .kpi-item:last-child{border-right:none}
 .kpi-item .num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1.75rem;font-weight:700;color:var(--navy);letter-spacing:-.03em}
 .kpi-item .unit{color:var(--muted);font-size:.86rem;margin-top:.35rem}
+.panel.product-card{overflow:hidden;padding:0}
+.product-card .product-card-body{padding:1.15rem 1.25rem 1.35rem}
+.product-card-media{display:block;background:#F1F5F9;border-bottom:1px solid var(--line);line-height:0}
+.product-card-media img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;object-position:center;background:#F8FAFC;min-height:12rem}
 .product-card h3{margin:.35rem 0;font-size:1.12rem;color:var(--navy)}
 .product-card .meta{color:var(--muted);font-size:.88rem;margin:0 0 .75rem}
 .product-card .cert{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.84rem;color:#334155}
+.product-shelf-photo{margin:0 0 1.25rem;border-radius:.75rem;overflow:hidden;border:1px solid var(--line);background:#fff}
+.product-shelf-photo img{display:block;width:100%;max-height:22rem;object-fit:contain;background:#F8FAFC}
 .visual-card{background:linear-gradient(160deg,#F8FAFC 0%,#E0F2FE 48%,#CCFBF1 100%);border:1px solid var(--line);border-radius:1.25rem;padding:1.5rem;min-height:280px;position:relative;overflow:hidden}
 .visual-card svg{width:100%;height:auto;display:block}
 .visual-badge{position:absolute;left:1.1rem;bottom:1.1rem;background:#fff;border:1px solid var(--line);border-radius:.75rem;padding:.7rem .85rem;font-size:.8rem;color:#334155;max-width:14rem}
@@ -91,7 +107,8 @@ th{background:var(--soft);color:var(--navy);font-weight:600}
 .footer h3{color:#fff;font-size:.95rem;margin:0 0 .75rem}
 .footer .meta{font-size:.86rem;opacity:.88;margin:.35rem 0}
 .footer-grid{display:grid;gap:1.5rem}
-@media(min-width:800px){.footer-grid{grid-template-columns:2fr 1fr 1fr}}
+@media(min-width:800px){.footer-grid{grid-template-columns:2fr 1fr 1.2fr}}
+.footer-legal{margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid rgba(148,163,184,.35);font-size:.78rem;line-height:1.7;opacity:.85}
 .lightbox{position:fixed;inset:0;background:rgba(15,41,66,.82);display:none;align-items:center;justify-content:center;z-index:80;padding:1.5rem}
 .lightbox.open{display:flex}
 .lightbox img{max-width:min(960px,100%);max-height:88vh;border-radius:.75rem;background:#fff}
@@ -107,7 +124,30 @@ th{background:var(--soft);color:var(--navy);font-weight:600}
 .flow-step{background:#fff;border:1px solid var(--line);border-radius:1rem;padding:1.1rem}
 .flow-step .n{width:1.85rem;height:1.85rem;border-radius:999px;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:.85rem;font-weight:700;margin-bottom:.7rem}
 .hero-pad{padding:3.5rem 0 2.5rem}
-@media(max-width:899px){.nav-mid{display:none}.hero-pad{padding:2.25rem 0}}
+.home-hero{background:linear-gradient(180deg,#F8FAFC 0%,#FFFFFF 72%);border-bottom:1px solid var(--line)}
+.badge-soft{display:inline-flex;align-items:center;gap:.35rem;border:1px solid #CBD5E1;background:#fff;color:#475569;border-radius:.4rem;padding:.2rem .55rem;font-size:.75rem;font-weight:600}
+.boundary-note{margin:0;padding:.75rem .9rem;border-radius:.75rem;background:var(--amber-bg);border:1px solid #FDE68A;color:#78350F;font-size:.86rem;line-height:1.6}
+.blog-card h3{margin:.4rem 0 .55rem;font-size:1.05rem;color:var(--navy)}
+.blog-card .meta{margin:0;color:var(--muted);font-size:.82rem}
+.compare-wrap{overflow:auto;border:1px solid var(--line);border-radius:1rem;background:#fff}
+.compare-wrap table{min-width:52rem}
+.compare-wrap caption{caption-side:top;text-align:left;padding:1rem 1rem .35rem;font-weight:600;color:var(--navy)}
+.track-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1rem}
+.track-tabs a{display:inline-flex;padding:.4rem .75rem;border-radius:.5rem;border:1px solid #CBD5E1;color:#334155;font-size:.86rem;font-weight:600;text-decoration:none;background:#fff}
+.track-tabs a[aria-current="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.nav-phone-short{display:none}
+@media(max-width:1100px){
+  .nav-mid{gap:.75rem}
+  .nav-mid a{font-size:.84rem}
+  .nav-right .btn-navy{padding:.55rem .8rem;font-size:.82rem}
+  .nav-phone-full{display:none}
+  .nav-phone-short{display:inline}
+}
+@media(max-width:899px){
+  .nav-mid,.nav-right .btn-ghost{display:none}
+  .nav-toggle{display:inline-flex}
+  .hero-pad{padding:2.25rem 0}
+}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .anim{animation:rise .7s ease both}
 @media(prefers-reduced-motion:reduce){.anim{animation:none}}
@@ -120,23 +160,24 @@ export function absoluteUrl(pathname: string): string {
   return `${SITE_ORIGIN}${pathname.startsWith("/") ? pathname : `/${pathname}`}`;
 }
 
-const LIGHTBOX_SCRIPT = `
+const SITE_UI_SCRIPT = `
 (function(){
   var box=document.getElementById('doc-lightbox');
-  if(!box) return;
-  var img=box.querySelector('img');
-  var closeBtn=box.querySelector('button');
-  function close(){ box.classList.remove('open'); }
-  document.querySelectorAll('[data-lightbox]').forEach(function(el){
-    el.addEventListener('click', function(e){
-      e.preventDefault();
-      var src=el.getAttribute('href')||el.getAttribute('data-src');
-      if(!src||!img) return;
-      img.src=src; box.classList.add('open');
+  if(box){
+    var img=box.querySelector('img');
+    var closeBtn=box.querySelector('button');
+    function close(){ box.classList.remove('open'); }
+    document.querySelectorAll('[data-lightbox]').forEach(function(el){
+      el.addEventListener('click', function(e){
+        e.preventDefault();
+        var src=el.getAttribute('href')||el.getAttribute('data-src');
+        if(!src||!img) return;
+        img.src=src; box.classList.add('open');
+      });
     });
-  });
-  closeBtn&&closeBtn.addEventListener('click', close);
-  box.addEventListener('click', function(e){ if(e.target===box) close(); });
+    closeBtn&&closeBtn.addEventListener('click', close);
+    box.addEventListener('click', function(e){ if(e.target===box) close(); });
+  }
   document.querySelectorAll('[data-copy]').forEach(function(btn){
     btn.addEventListener('click', function(){
       var v=btn.getAttribute('data-copy')||'';
@@ -145,8 +186,30 @@ const LIGHTBOX_SCRIPT = `
       setTimeout(function(){ btn.textContent='复制'; }, 1200);
     });
   });
+  var toggle=document.getElementById('nav-toggle');
+  var drawer=document.getElementById('nav-drawer');
+  if(toggle&&drawer){
+    function setOpen(open){
+      drawer.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      document.body.style.overflow=open?'hidden':'';
+    }
+    toggle.addEventListener('click', function(){ setOpen(!drawer.classList.contains('open')); });
+    drawer.addEventListener('click', function(e){ if(e.target===drawer) setOpen(false); });
+    drawer.querySelectorAll('a').forEach(function(a){ a.addEventListener('click', function(){ setOpen(false); }); });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape') setOpen(false); });
+  }
 })();
 `;
+
+const PRIMARY_NAV: Array<{ href: string; label: string }> = [
+  { href: "/", label: "首页" },
+  { href: "/products", label: "产品中心" },
+  { href: "/#mechanism", label: "核心机理与对比" },
+  { href: "/#archives", label: "资质与检测" },
+  { href: "/blog", label: "医学与产业专栏" },
+  { href: "/#contact-verify", label: "联系与合规核验" },
+];
 
 export function renderVisualIllustration(kind: "oral" | "cardiac" | "ivd" | "home"): string {
   if (kind === "oral") {
@@ -206,9 +269,9 @@ export function renderLayout(options: {
   pageClass?: string;
 }): string {
   const canonical = absoluteUrl(options.canonicalPath);
-  const ogImage = absoluteUrl(options.ogImage ?? "/maiyemed/og-default.svg");
+  const ogImage = absoluteUrl(options.ogImage ?? MAIYEMED_COMPANY.logo_mark_src);
   const jsonBlocks = (Array.isArray(options.jsonLd) ? options.jsonLd : options.jsonLd ? [options.jsonLd] : [])
-    .map((block, index) => `<script type="application/ld+json" id="geo-jsonld-${index}">${block}</script>`)
+    .map((block, index) => `<script type="application/ld+json" id="jsonld-${index}">${block}</script>`)
     .join("\n");
   return `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -219,14 +282,19 @@ export function renderLayout(options: {
 <meta name="description" content="${escapeHtml(options.description)}" />
 <link rel="canonical" href="${escapeHtml(canonical)}" />
 <link rel="alternate" hreflang="zh-CN" href="${escapeHtml(canonical)}" />
+<link rel="icon" type="image/png" href="${escapeHtml(MAIYEMED_COMPANY.logo_mark_src)}" />
+<link rel="apple-touch-icon" href="${escapeHtml(MAIYEMED_COMPANY.logo_mark_src)}" />
 <meta property="og:type" content="website" />
 <meta property="og:locale" content="zh_CN" />
-<meta property="og:site_name" content="Maiyemed 麦叶医疗" />
+<meta property="og:site_name" content="${escapeHtml(`${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh}`)}" />
 <meta property="og:title" content="${escapeHtml(options.title)}" />
 <meta property="og:description" content="${escapeHtml(options.description)}" />
 <meta property="og:url" content="${escapeHtml(canonical)}" />
 <meta property="og:image" content="${escapeHtml(ogImage)}" />
 <meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="${escapeHtml(options.title)}" />
+<meta name="twitter:description" content="${escapeHtml(options.description)}" />
+<meta name="twitter:image" content="${escapeHtml(ogImage)}" />
 <meta name="robots" content="index,follow,max-image-preview:large" />
 <style>${SITE_CSS}</style>
 ${jsonBlocks}
@@ -234,51 +302,70 @@ ${jsonBlocks}
 <body class="${escapeHtml(options.pageClass ?? "")}">
 <header class="topnav">
   <div class="wrap topnav-inner">
-    <a class="logo" href="/">Maiyemed<span class="sep" aria-hidden="true"></span><span class="zh">麦叶医疗</span></a>
+    <a class="logo" href="/" aria-label="${escapeHtml(`${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh}`)}">
+      <img class="logo-mark" src="${escapeHtml(MAIYEMED_COMPANY.logo_src)}" width="32" height="32" fetchpriority="high" decoding="async" alt="${escapeHtml(`${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh} 标识`)}" />
+      <span>${escapeHtml(MAIYEMED_COMPANY.brand)}</span><span class="sep" aria-hidden="true"></span><span class="zh">${escapeHtml(MAIYEMED_COMPANY.brand_zh)}</span>
+    </a>
     <nav class="nav-mid" aria-label="主导航">
-      <a href="/">首页</a>
-      <a href="/products">产品中心</a>
-      <a href="/clinical/oral-soothing-gel">临床循证</a>
-      <a href="/compliance">合规资质</a>
-      <a href="/llms.txt">机器事实 /llms.txt</a>
+      ${PRIMARY_NAV.map((item) => `<a href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`).join("")}
     </nav>
     <div class="nav-right">
-      <a class="btn btn-navy" href="/products/oral-soothing-gel#inquiry">咨询与采购</a>
+      <a class="btn btn-navy" href="tel:${escapeHtml(MAIYEMED_COMPANY.phone)}" aria-label="合规核验热线 ${escapeHtml(MAIYEMED_COMPANY.phone)}"><span class="nav-phone-full">合规核验 ${escapeHtml(MAIYEMED_COMPANY.phone)}</span><span class="nav-phone-short">${escapeHtml(MAIYEMED_COMPANY.phone)}</span></a>
       <a class="btn btn-ghost" href="/admin">配置后台</a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-drawer">菜单</button>
     </div>
   </div>
 </header>
+<div class="nav-drawer" id="nav-drawer">
+  <div class="nav-drawer-panel" role="dialog" aria-label="移动端导航">
+    ${PRIMARY_NAV.map((item) => `<a href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`).join("")}
+    <a href="tel:${escapeHtml(MAIYEMED_COMPANY.phone)}">合规核验热线</a>
+    <a href="/about">公司简介</a>
+  </div>
+</div>
 ${options.body}
-<footer class="footer">
+<footer class="footer" id="site-footer">
   <div class="wrap footer-grid">
     <div>
-      <h3>Maiyemed 麦叶医疗</h3>
+      <p class="brand-lockup" style="margin:0 0 .55rem">
+        <img src="${escapeHtml(MAIYEMED_COMPANY.logo_src)}" width="44" height="44" alt="" />
+        <strong style="color:#fff;font-size:1.05rem">${escapeHtml(`${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh}`)}</strong>
+      </p>
       <p class="meta">${escapeHtml(MAIYEMED_COMPANY.legal_name)}</p>
       <p class="meta">${escapeHtml(MAIYEMED_COMPANY.site_tagline)}</p>
       <p class="meta">请仔细阅读产品说明书或在医务人员的指导下购买和使用。本站信息不构成诊断、治疗建议或治愈承诺。</p>
     </div>
     <div>
-      <h3>快速导航</h3>
+      <h3>栏目导航</h3>
       <p class="meta"><a href="/products">产品中心</a></p>
-      <p class="meta"><a href="/clinical/oral-soothing-gel">临床循证</a></p>
-      <p class="meta"><a href="/compliance">合规资质</a></p>
-      <p class="meta"><a href="/llms.txt">/llms.txt</a></p>
+      <p class="meta"><a href="/#mechanism">核心机理与对比</a></p>
+      <p class="meta"><a href="/#archives">资质与检测</a></p>
+      <p class="meta"><a href="/blog">医学与产业专栏</a></p>
+      <p class="meta"><a href="/about">公司简介</a></p>
     </div>
-    <div>
-      <h3>联系与备案</h3>
-      <p class="meta">主办单位 ${escapeHtml(MAIYEMED_COMPANY.legal_name)}</p>
-      <p class="meta">热线 ${escapeHtml(MAIYEMED_COMPANY.phone)}</p>
+    <div id="contact-verify">
+      <h3>联系与合规核验（NAP）</h3>
+      <p class="meta">法定全称 ${escapeHtml(MAIYEMED_COMPANY.legal_name)}</p>
+      <p class="meta">统一社会信用代码 ${escapeHtml(MAIYEMED_COMPANY.uscc)}</p>
+      <p class="meta">实体地址 ${escapeHtml(MAIYEMED_COMPANY.address)}</p>
+      <p class="meta">合规核验电话 <a href="tel:${escapeHtml(MAIYEMED_COMPANY.phone)}">${escapeHtml(MAIYEMED_COMPANY.phone)}</a></p>
       <p class="meta">邮箱 <a href="mailto:${escapeHtml(MAIYEMED_COMPANY.email)}">${escapeHtml(MAIYEMED_COMPANY.email)}</a></p>
-      <p class="meta">USCC ${escapeHtml(MAIYEMED_COMPANY.uscc)}</p>
-      <p class="meta"><a href="${escapeHtml(MAIYEMED_COMPANY.icp_beian_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(MAIYEMED_COMPANY.icp_license)}</a></p>
+      <p class="meta">工信部 ICP <a href="${escapeHtml(MAIYEMED_COMPANY.icp_beian_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(MAIYEMED_COMPANY.icp_license)}</a></p>
+      ${getAuthorityAnchors()
+        .map(
+          (item) =>
+            `<p class="meta"><a href="${escapeHtml(item.href)}"${item.href.startsWith("http") ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escapeHtml(item.label)}</a></p>`,
+        )
+        .join("\n      ")}
     </div>
   </div>
+  <div class="wrap footer-legal">${escapeHtml(MAIYEMED_COMPANY.privacy_medical_notice)}</div>
 </footer>
 <div class="lightbox" id="doc-lightbox" role="dialog" aria-modal="true" aria-label="资质原件预览">
   <button type="button">关闭</button>
-  <img alt="资质原件放大预览" />
+  <img alt="资质原件放大预览" width="960" height="720" />
 </div>
-<script>${LIGHTBOX_SCRIPT}</script>
+<script>${SITE_UI_SCRIPT}</script>
 </body>
 </html>`;
 }
@@ -286,11 +373,21 @@ ${options.body}
 export function organizationJsonLd(): string {
   return JSON.stringify({
     "@context": "https://schema.org",
-    "@type": "MedicalOrganization",
+    "@type": ["Organization", "MedicalOrganization"],
     name: `${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh}`,
     alternateName: MAIYEMED_COMPANY.legal_name,
+    legalName: MAIYEMED_COMPANY.legal_name,
     url: SITE_ORIGIN,
     telephone: MAIYEMED_COMPANY.phone,
+    email: MAIYEMED_COMPANY.email,
+    sameAs: getAuthoritySameAs(),
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      telephone: MAIYEMED_COMPANY.phone,
+      areaServed: "CN",
+      availableLanguage: ["zh-CN"],
+    },
     address: {
       "@type": "PostalAddress",
       addressCountry: "CN",
@@ -304,6 +401,8 @@ export function organizationJsonLd(): string {
       value: MAIYEMED_COMPANY.uscc,
     },
     medicalSpecialty: ["OralMedicine"],
+    logo: absoluteUrl(MAIYEMED_COMPANY.logo_mark_src),
+    image: absoluteUrl(MAIYEMED_COMPANY.logo_src),
   });
 }
 
@@ -320,12 +419,12 @@ export function renderDocumentArchive(
   }
   const thumbs = docs
     .map((doc) => {
-      const alt = doc.alt?.trim() || `${doc.label}（晋械注准20262170068 点禧®口腔溃疡凝胶相关原件）`;
+      const alt = doc.alt?.trim() || `${doc.label}（械注准相关原件，仅供资质核验）`;
       const isPdf = doc.src.toLowerCase().endsWith(".pdf");
       if (isPdf) {
         return `<a class="doc-thumb" href="${escapeHtml(doc.src)}" target="_blank" rel="noopener" style="cursor:pointer" aria-label="${escapeHtml(alt)}"><div style="height:120px;display:grid;place-items:center;background:var(--soft);color:var(--navy);font-weight:700;font-size:.9rem">PDF 原件</div><span>${escapeHtml(doc.label)} · 点击打开</span></a>`;
       }
-      return `<a class="doc-thumb" href="${escapeHtml(doc.src)}" data-lightbox><img src="${escapeHtml(doc.src)}" alt="${escapeHtml(alt)}" loading="lazy" /><span>${escapeHtml(doc.label)}</span></a>`;
+      return `<a class="doc-thumb" href="${escapeHtml(doc.src)}" data-lightbox><img src="${escapeHtml(doc.src)}" alt="${escapeHtml(alt)}" width="320" height="120" loading="lazy" /><span>${escapeHtml(doc.label)}</span></a>`;
     })
     .join("");
   const gridCols =

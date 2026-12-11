@@ -9,8 +9,10 @@
     "lint": "tsc --noEmit",
     "start": "tsx server.ts",
     "geo:audit": "tsx scripts/geo-audit.ts",
+    "catalog:sync": "tsx scripts/sync-catalog-ssot.ts",
     "ssr:verify": "tsx scripts/ssr-verify.ts",
-    "verify": "npm run lint && npm run geo:audit && npm run ssr:verify"
+    "lint:zh": "python .cursor/skills/zh-writing-polish/scripts/lint_zh_style.py src/ssr src/data/homeContent.ts src/data/blog.ts src/data/maiyemed.ts",
+    "verify": "npm run catalog:sync && npm run lint && npm run geo:audit && npm run ssr:verify"
   },
   "dependencies": {
     "@google/genai": "^1.22.0",
