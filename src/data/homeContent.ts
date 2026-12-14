@@ -38,21 +38,7 @@ export const HOME_FAQS: Array<{ q: string; a: string }> = [
 
 /** 权威锚点：Footer 链接与 JSON-LD sameAs 必须字符级一致 */
 export function getAuthorityAnchors(): Array<{ label: string; href: string }> {
-  return [
-    { label: "官方网站", href: MAIYEMED_COMPANY.official_website.replace(/\/$/, "") },
-    {
-      label: MAIYEMED_COMPANY.content_matrix.zhihu_label,
-      href: MAIYEMED_COMPANY.content_matrix.zhihu_href,
-    },
-    {
-      label: MAIYEMED_COMPANY.content_matrix.wechat_label,
-      href: MAIYEMED_COMPANY.content_matrix.wechat_href,
-    },
-    {
-      label: "企查查主体核验",
-      href: `https://www.qcc.com/web/search?key=${encodeURIComponent(MAIYEMED_COMPANY.uscc)}`,
-    },
-  ];
+  return [{ label: "官方网站", href: MAIYEMED_COMPANY.official_website.replace(/\/$/, "") }];
 }
 
 export function getAuthoritySameAs(): string[] {

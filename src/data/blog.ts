@@ -16,7 +16,7 @@ export interface BlogPost {
 
 export const BLOG_TRACK_LABEL: Record<BlogTrack, string> = {
   clinical: "产品临床科普",
-  industry: "医疗产业洞察",
+  industry: "医疗洞察",
 };
 
 export const BLOG_POSTS: BlogPost[] = [

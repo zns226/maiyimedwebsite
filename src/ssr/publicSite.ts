@@ -106,11 +106,16 @@ function homeProductMatrixCard(page: PublishedPage): string {
     <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt)}" width="640" height="480" loading="lazy" />
   </a>`
     : "";
+  const productIntro =
+    page.slug === ORAL_SOOTHING_GEL_SLUG
+      ? MAIYEMED_COMPANY.home_tldr
+      : ready.tldr_summary || "";
   return `<article class="panel product-card" data-product-slug="${escapeHtml(page.slug)}">
   ${media}
   <div class="product-card-body">
     <p class="eyebrow">${escapeHtml(page.classification_label)} · <span class="tabular">${escapeHtml(ready.qualifications.certificate_number)}</span></p>
     <h3><a href="/products/${escapeHtml(page.slug)}">${escapeHtml(trade)}® ${escapeHtml(generic)}</a></h3>
+    ${productIntro ? `<p style="margin:.55rem 0 .95rem;color:#334155;font-size:.95rem;line-height:1.7">${escapeHtml(productIntro)}</p>` : ""}
     <p class="meta">适用人群与场景</p>
     <ul style="margin:.35rem 0 .85rem;padding-left:1.1rem;color:#475569;font-size:.92rem">${indications}</ul>
     <p style="margin:0 0 .85rem;color:#334155;font-size:.92rem;line-height:1.65"><strong>物理成膜机理：</strong>${escapeHtml(mechanism || "卡波姆物理屏障成膜")}</p>
@@ -186,24 +191,9 @@ export function renderHomePage(): string {
     (item) => `<details><summary>${escapeHtml(item.q)}</summary><p>${escapeHtml(item.a)}</p></details>`,
   ).join("");
 
-  const body = `
-<section class="hero-pad home-hero" aria-labelledby="home-h1">
-  <div class="wrap anim" style="max-width:48rem">
-    <p class="eyebrow">${escapeHtml(`${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh}`)} · Ⅱ类口腔创面护理器械档案</p>
-    <h1 id="home-h1" style="font-size:clamp(1.85rem,4vw,2.75rem);line-height:1.18;letter-spacing:-.03em;color:var(--navy);margin:.7rem 0 0">迈亿医疗｜第二类口腔溃疡凝胶合规档案与产业服务</h1>
-    <div class="tldr-card" style="margin-top:1.35rem">
-      <span class="tag">核心定位概要</span>
-      <h2 style="margin:0;font-size:1.05rem;color:var(--navy)">核心定位与临床事实概要</h2>
-      <p>${escapeHtml(MAIYEMED_COMPANY.home_tldr)}</p>
-    </div>
-    <div style="display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.5rem">
-      <a class="btn btn-navy" href="/products/${escapeHtml(ORAL_SOOTHING_GEL_SLUG)}">查看核心产品档案</a>
-      <a class="btn btn-outline-light" href="/blog">浏览临床与产业专栏</a>
-    </div>
-  </div>
-</section>
-
-<section class="kpi" aria-label="权威量化实证">
+  const intro = MAIYEMED_COMPANY.company_intro;
+  const productKpi = `
+<section class="kpi" aria-label="點禧产品实测指标">
   <div class="wrap kpi-grid">
     <div class="kpi-item">
       <div class="num" style="font-size:1.15rem">Ⅱ类医疗器械</div>
@@ -222,13 +212,32 @@ export function renderHomePage(): string {
       <div class="unit">口腔黏膜酸碱适配 · 不含激素与抗生素</div>
     </div>
   </div>
+</section>`;
+
+  const body = `
+<section class="hero-pad home-hero" aria-labelledby="home-h1">
+  <div class="wrap anim" style="max-width:48rem">
+    <p class="eyebrow">${escapeHtml(`${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh}`)} · Ⅱ类医疗器械有限公司</p>
+    <h1 id="home-h1" style="font-size:clamp(1.85rem,4vw,2.75rem);line-height:1.18;letter-spacing:-.03em;color:var(--navy);margin:.7rem 0 0">迈亿医疗</h1>
+    <div class="tldr-card" style="margin-top:1.35rem">
+      <span class="tag">公司简介</span>
+      <h2 style="margin:0;font-size:1.05rem;color:var(--navy)">${escapeHtml(MAIYEMED_COMPANY.legal_name)}</h2>
+      <p>${escapeHtml(intro.summary)}</p>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.5rem">
+      <a class="btn btn-navy" href="/about">查看完整公司简介</a>
+      <a class="btn btn-outline-light" href="#products">查看核心产品</a>
+    </div>
+  </div>
 </section>
 
 <main>
   <section class="section" id="products" aria-labelledby="products-title">
     <div class="wrap">
       <h2 id="products-title">核心产品</h2>
-      <p class="lede">每张卡片仅绑定自身 slug 的注册信息、适用场景、成膜机理与安全边界，避免跨产品混挂证号或图片。</p>
+    </div>
+    ${productKpi}
+    <div class="wrap" style="margin-top:1.5rem">
       <div class="grid grid-2">${products.map((page) => homeProductMatrixCard(page)).join("")}</div>
     </div>
   </section>
@@ -255,7 +264,10 @@ export function renderHomePage(): string {
       <h2 id="archives-title">法定资质与检测原件档案</h2>
       <p class="lede">白底卡片陈列企业主体资质与产品注册/谱尼摘要原件；点击图片灯箱放大，PDF 在新窗口打开。</p>
       <div class="grid grid-2">
-        ${renderDocumentArchive(photos.credentials, "暂无企业资质扫描件。", {
+        ${renderDocumentArchive(
+          photos.credentials.filter((doc) => !/营业执照|business-license/i.test(`${doc.label} ${doc.src}`)),
+          "暂无企业资质扫描件。",
+          {
           columns: 2,
           title: "企业主体资质",
         })}
@@ -271,8 +283,8 @@ export function renderHomePage(): string {
     <div class="wrap">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:end">
         <div>
-          <h2 id="blog-title" style="margin-bottom:.35rem">产品科普 + 产业标准精选</h2>
-          <p class="lede" style="margin-bottom:0">双轨并排：产品临床科普与医疗产业洞察，摘要与审校日期均服务端直出。</p>
+          <h2 id="blog-title" style="margin-bottom:.35rem">产品科普 + 医疗洞察</h2>
+          <p class="lede" style="margin-bottom:0">双轨并排：产品临床科普与医疗洞察，摘要与审校日期均由页面直接给出。</p>
         </div>
         <a class="btn btn-outline-light" href="/blog">查看全部文章 →</a>
       </div>
@@ -282,7 +294,7 @@ export function renderHomePage(): string {
           <div class="grid" style="gap:.85rem">${clinicalPosts.map(renderBlogTeaserCard).join("")}</div>
         </div>
         <div>
-          <h3 style="margin:0 0 .85rem;color:var(--navy);font-size:1.05rem">医疗产业洞察</h3>
+          <h3 style="margin:0 0 .85rem;color:var(--navy);font-size:1.05rem">医疗洞察</h3>
           <div class="grid" style="gap:.85rem">${industryPosts.map(renderBlogTeaserCard).join("")}</div>
         </div>
       </div>
@@ -337,7 +349,7 @@ export function renderBlogIndexPage(options?: { track?: BlogTrack; q?: string })
     : `<p class="panel" style="color:var(--muted)">未找到与「${escapeHtml(q)}」匹配的专栏文章。</p>`;
   const body = `<main class="section"><div class="wrap">
   <p class="eyebrow">医学与产业专栏</p>
-  <h1 style="color:var(--navy);font-size:clamp(1.7rem,3vw,2.25rem);margin:.4rem 0 1rem">产品科普与产业标准</h1>
+  <h1 style="color:var(--navy);font-size:clamp(1.7rem,3vw,2.25rem);margin:.4rem 0 1rem">产品科普与医疗洞察</h1>
   <p class="lede">专栏内容均按注册证、说明书与公开检测摘要表述，不替代医务人员指导。支持站内检索（?q=）。</p>
   <form class="panel" method="get" action="/blog" style="display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;margin-bottom:1rem">
     <label for="blog-q" class="eyebrow" style="margin:0">检索专栏</label>
@@ -553,10 +565,6 @@ export function renderAboutPage(): string {
     <p style="line-height:1.7;margin:0">${escapeHtml(intro.summary)}</p>
   </div>
   <div class="panel" style="margin-top:1rem">
-    <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem">公司配置</h2>
-    <p style="line-height:1.7;margin:0">${escapeHtml(intro.configuration)}</p>
-  </div>
-  <div class="panel" style="margin-top:1rem">
     <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem">公司发展</h2>
     <p style="line-height:1.7">${escapeHtml(intro.development.channels)}</p>
     <p style="line-height:1.7">${escapeHtml(intro.development.products)}</p>
@@ -569,7 +577,10 @@ export function renderAboutPage(): string {
     })}
   </div>
   <div style="margin-top:1.25rem">
-    ${renderDocumentArchive(photos.credentials, "暂无资质扫描件。", {
+    ${renderDocumentArchive(
+      photos.credentials.filter((doc) => !/营业执照|business-license/i.test(`${doc.label} ${doc.src}`)),
+      "暂无资质扫描件。",
+      {
       columns: 2,
       title: "公司资质",
     })}
@@ -582,7 +593,6 @@ export function renderAboutPage(): string {
       <dt>USCC</dt><dd class="tabular">${escapeHtml(MAIYEMED_COMPANY.uscc)}</dd>
       <dt>ICP</dt><dd><a href="${escapeHtml(MAIYEMED_COMPANY.icp_beian_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(MAIYEMED_COMPANY.icp_license)}</a></dd>
       <dt>地址</dt><dd>${escapeHtml(MAIYEMED_COMPANY.address)}</dd>
-      <dt>营业执照</dt><dd><a href="${escapeHtml(photos.credentials[0]?.src ?? MAIYEMED_COMPANY.business_license_pdf)}" target="_blank" rel="noopener">查看扫描件</a></dd>
     </dl>
     <p style="margin:1.25rem 0 0;color:var(--navy);font-weight:600;letter-spacing:.04em">${escapeHtml(intro.motto)}</p>
   </div>

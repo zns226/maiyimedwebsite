@@ -74,7 +74,7 @@ export const MAIYEMED_COMPANY: MaiyemedCompany = {
     "河北省唐山市路北区西外环东侧裕华道南侧（海湾物流有限公司）唐山海湾物流园综合楼526房间",
   region: "河北省唐山市路北区",
   phone: "400-1166-971",
-  email: "zns071211@outlook.com",
+  email: "tsmaiyi@126.com",
   icp_license: "冀ICP备2026051368号-1",
   icp_beian_url: "https://beian.miit.gov.cn/",
   icp_filing_note: "网站主要宣传公司形象，网站不涉及药品/医疗器械前置审批业务。",

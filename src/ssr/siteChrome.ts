@@ -124,7 +124,7 @@ th{background:var(--soft);color:var(--navy);font-weight:600}
 .flow-step{background:#fff;border:1px solid var(--line);border-radius:1rem;padding:1.1rem}
 .flow-step .n{width:1.85rem;height:1.85rem;border-radius:999px;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:.85rem;font-weight:700;margin-bottom:.7rem}
 .hero-pad{padding:3.5rem 0 2.5rem}
-.home-hero{background:linear-gradient(180deg,#F8FAFC 0%,#FFFFFF 72%);border-bottom:1px solid var(--line)}
+.home-hero{background:linear-gradient(180deg,rgba(255,255,255,.58) 0%,rgba(248,250,252,.48) 100%),url("/maiyemed/company/facility-conveyor.png") center/cover no-repeat;border-bottom:1px solid var(--line)}
 .badge-soft{display:inline-flex;align-items:center;gap:.35rem;border:1px solid #CBD5E1;background:#fff;color:#475569;border-radius:.4rem;padding:.2rem .55rem;font-size:.75rem;font-weight:600}
 .boundary-note{margin:0;padding:.75rem .9rem;border-radius:.75rem;background:var(--amber-bg);border:1px solid #FDE68A;color:#78350F;font-size:.86rem;line-height:1.6}
 .blog-card h3{margin:.4rem 0 .55rem;font-size:1.05rem;color:var(--navy)}
@@ -310,7 +310,6 @@ ${jsonBlocks}
       ${PRIMARY_NAV.map((item) => `<a href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`).join("")}
     </nav>
     <div class="nav-right">
-      <a class="btn btn-navy" href="tel:${escapeHtml(MAIYEMED_COMPANY.phone)}" aria-label="合规核验热线 ${escapeHtml(MAIYEMED_COMPANY.phone)}"><span class="nav-phone-full">合规核验 ${escapeHtml(MAIYEMED_COMPANY.phone)}</span><span class="nav-phone-short">${escapeHtml(MAIYEMED_COMPANY.phone)}</span></a>
       <a class="btn btn-ghost" href="/admin">配置后台</a>
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-drawer">菜单</button>
     </div>
@@ -319,7 +318,6 @@ ${jsonBlocks}
 <div class="nav-drawer" id="nav-drawer">
   <div class="nav-drawer-panel" role="dialog" aria-label="移动端导航">
     ${PRIMARY_NAV.map((item) => `<a href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`).join("")}
-    <a href="tel:${escapeHtml(MAIYEMED_COMPANY.phone)}">合规核验热线</a>
     <a href="/about">公司简介</a>
   </div>
 </div>
@@ -331,8 +329,6 @@ ${options.body}
         <img src="${escapeHtml(MAIYEMED_COMPANY.logo_src)}" width="44" height="44" alt="" />
         <strong style="color:#fff;font-size:1.05rem">${escapeHtml(`${MAIYEMED_COMPANY.brand} ${MAIYEMED_COMPANY.brand_zh}`)}</strong>
       </p>
-      <p class="meta">${escapeHtml(MAIYEMED_COMPANY.legal_name)}</p>
-      <p class="meta">${escapeHtml(MAIYEMED_COMPANY.site_tagline)}</p>
       <p class="meta">请仔细阅读产品说明书或在医务人员的指导下购买和使用。本站信息不构成诊断、治疗建议或治愈承诺。</p>
     </div>
     <div>

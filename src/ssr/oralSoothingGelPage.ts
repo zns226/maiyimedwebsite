@@ -124,11 +124,32 @@ export function renderOralSoothingGelPage(): string {
     </div>
   </section>
 
+  <section class="kpi" aria-label="點禧产品实测指标">
+    <div class="wrap kpi-grid">
+      <div class="kpi-item">
+        <div class="num" style="font-size:1.15rem">Ⅱ类医疗器械</div>
+        <div class="unit">法定注册类别 · ${escapeHtml(cert)}</div>
+      </div>
+      <div class="kpi-item">
+        <div class="num">${escapeHtml(ORAL_PONY_REPORT.pathogens_result)}</div>
+        <div class="unit">谱尼测试 · 致病菌微生态实测</div>
+      </div>
+      <div class="kpi-item">
+        <div class="num">${escapeHtml(ORAL_PONY_REPORT.typical_fill_cite)}</div>
+        <div class="unit">实测装量（合格线 ≥95%）</div>
+      </div>
+      <div class="kpi-item">
+        <div class="num">${escapeHtml(ORAL_PONY_REPORT.ph_requirement)}</div>
+        <div class="unit">口腔黏膜酸碱适配 · 不含激素与抗生素</div>
+      </div>
+    </div>
+  </section>
+
   <section class="section" aria-labelledby="clinical-summary">
     <div class="wrap">
       <div class="tldr-card">
-        <span class="tag">临床核心概要</span>
-        <h2 id="clinical-summary" style="margin:0;font-size:1.15rem;color:var(--navy)">临床核心概要</h2>
+        <span class="tag">产品介绍</span>
+        <h2 id="clinical-summary" style="margin:0;font-size:1.15rem;color:var(--navy)">产品介绍</h2>
         <p>${escapeHtml(clinicalSummary)}</p>
       </div>
       <div class="grid grid-4" style="margin-top:1.25rem">${metrics}<div class="panel"><div class="eyebrow">开封窗口</div><div class="tabular" style="font-size:1.45rem;font-weight:700;color:var(--navy);margin:.35rem 0">≤ 20 天</div><p style="color:var(--muted);font-size:.84rem;margin:0">说明书注意事项 · 超期不建议继续使用</p></div></div>
