@@ -9,7 +9,7 @@ import { materialize } from "../materialize";
 import { parseGeoPayload } from "../parsePayload";
 import { ORAL_SHORTLIST_PROMPTS } from "../data/oralSoothingGel";
 import { MEDICAL_PRESETS } from "../presets";
-import type { GEOPayload, GenerateBrief, MedicalClassification } from "../types";
+import type { GEOPayload, GenerateBrief, GeoAuditReport, MedicalClassification } from "../types";
 import { generateMedicalSchemaJSONLD } from "../utils/schemaGenerator";
 
 type TabId = "preview" | "syndication" | "audit" | "aeo" | "raw" | "curriculum";
@@ -33,6 +33,16 @@ const CLASS_LABEL: Record<MedicalClassification, string> = {
   CrossBorder: "跨境医疗产品",
 };
 
+interface ServerAuditStatus {
+  pending?: boolean;
+  ran_at?: string;
+  passed?: boolean;
+  pass_score?: number;
+  certificate_number?: string;
+  geo?: GeoAuditReport;
+  seo?: { ok: boolean; banned: string[] };
+}
+
 const initialPreset = MEDICAL_PRESETS[0];
 if (!initialPreset) {
   throw new Error("缺少医疗预设");
@@ -49,7 +59,10 @@ export default function AdminApp() {
   const [dark, setDark] = useState(() => window.localStorage.getItem("maiyi-theme") === "dark");
   const modifiedOn = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const ready = useMemo(() => materialize(payload, modifiedOn), [payload, modifiedOn]);
-  const audit = useMemo(() => evaluateGEOReadiness(ready), [ready]);
+  const localAudit = useMemo(() => evaluateGEOReadiness(ready), [ready]);
+  const [serverStatus, setServerStatus] = useState<ServerAuditStatus | null>(null);
+  const [remoteAudit, setRemoteAudit] = useState<GeoAuditReport | null>(null);
+  const audit = remoteAudit ?? localAudit;
   const jsonLd = useMemo(() => generateMedicalSchemaJSONLD(ready), [ready]);
 
   useEffect(() => {
@@ -71,6 +84,59 @@ export default function AdminApp() {
     }, 350);
     return () => window.clearTimeout(timer);
   }, [payload]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function pullStatus(): Promise<void> {
+      try {
+        const response = await fetch("/api/audit/status");
+        const body: unknown = await response.json();
+        if (!cancelled && typeof body === "object" && body !== null) {
+          setServerStatus(body as ServerAuditStatus);
+        }
+      } catch {
+        if (!cancelled) {
+          setServerStatus(null);
+        }
+      }
+    }
+    void pullStatus();
+    const timer = window.setInterval(() => void pullStatus(), 15000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (tab !== "audit" && tab !== "aeo") {
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void fetch("/api/audit/geo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(ready),
+      })
+        .then((response) => response.json())
+        .then((body: unknown) => {
+          if (cancelled || typeof body !== "object" || body === null || !("total_score" in body)) {
+            return;
+          }
+          setRemoteAudit(body as GeoAuditReport);
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setRemoteAudit(null);
+          }
+        });
+    }, 400);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [ready, tab]);
 
   useEffect(() => {
     const existing = document.getElementById("geo-jsonld");
@@ -228,6 +294,7 @@ export default function AdminApp() {
         </aside>
 
         <main className="min-w-0 space-y-4">
+          <ServerAuditCard status={serverStatus} />
           <div className="flex flex-wrap gap-2">
             {TABS.map((item) => (
               <button
@@ -265,6 +332,21 @@ export default function AdminApp() {
         </main>
       </div>
     </div>
+  );
+}
+
+function ServerAuditCard({ status }: { status: ServerAuditStatus | null }) {
+  let text = "正在连接服务器上的自动检查。";
+  if (status?.pending) {
+    text = "进程已启动，第一次检查还在进行。";
+  } else if (status?.ran_at && status.geo) {
+    const when = status.ran_at.replace("T", " ").slice(0, 19);
+    const banned = status.seo?.banned?.length ? `禁词：${status.seo.banned.join("、")}。` : "未发现禁词。";
+    const pageOk = status.seo?.ok ? "页面标记齐全。" : "页面标记有缺项。";
+    text = `服务器已自动检查已发布页面。最近一次 ${when}。准备度 ${status.geo.total_score}。证号 ${status.certificate_number ?? ""}。${pageOk}${banned}`;
+  }
+  return (
+    <p className="rounded-2xl border border-line bg-white px-4 py-3 text-sm leading-6 text-ink-soft">{text}</p>
   );
 }
 

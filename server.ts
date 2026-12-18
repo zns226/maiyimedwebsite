@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { GoogleGenAI } from "@google/genai";
+import { auditDraft, getAuditStatus, runAuditsNow, startDefaultAudits } from "./src/auditRunner";
 import { findBannedClaims } from "./src/compliance";
 import { MAIYEMED_COMPANY } from "./src/data/maiyemed";
 import { listPublishedProducts, parseAndPublish } from "./src/data/siteStore";
@@ -232,7 +233,57 @@ async function main(): Promise<void> {
       res.status(400).json({ error: "无法发布：缺少有效 GEOPayload 或 slug。" });
       return;
     }
+    try {
+      runAuditsNow();
+    } catch {
+      // 发布已完成，检查失败不回滚页面
+    }
     res.json({ ok: true, page: published, urls: { product: `/products/${published.slug}`, sitemap: "/sitemap.xml", llms: "/llms.txt" } });
+  });
+
+  app.get("/api/audit/status", (_req, res) => {
+    const report = getAuditStatus();
+    if (!report) {
+      res.json({ pending: true });
+      return;
+    }
+    res.json(report);
+  });
+
+  app.get("/api/audit/run", (_req, res) => {
+    try {
+      res.json(runAuditsNow());
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "检查失败";
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.post("/api/audit/geo", (req, res) => {
+    const payload = parseGeoPayload(req.body);
+    if (!payload) {
+      res.status(400).json({ error: "请求体不是有效的配置数据。" });
+      return;
+    }
+    res.json(auditDraft(payload).geo);
+  });
+
+  app.post("/api/audit/aeo", (req, res) => {
+    const payload = parseGeoPayload(req.body);
+    if (!payload) {
+      res.status(400).json({ error: "请求体不是有效的配置数据。" });
+      return;
+    }
+    res.json(auditDraft(payload).aeo);
+  });
+
+  app.post("/api/audit/seo", (_req, res) => {
+    try {
+      res.json(runAuditsNow().seo);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "检查失败";
+      res.status(500).json({ error: message });
+    }
   });
 
   app.post("/api/hcp-inquiry", (req, res) => {
@@ -310,6 +361,7 @@ async function main(): Promise<void> {
     console.log(`Maiyimed listening on http://localhost:${port}`);
     console.log(`public  http://localhost:${port}/`);
     console.log(`admin   http://localhost:${port}/admin`);
+    startDefaultAudits(port);
   });
 }
 

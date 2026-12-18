@@ -21,6 +21,7 @@ import {
   PRODUCT_SSOT,
   type ProductSsotRecord,
 } from "../src/data/products/index";
+import { loadAuditRules } from "../src/auditRules";
 import {
   analyzeKeywordDensities,
   checkNapLock,
@@ -33,25 +34,11 @@ import { renderHomePage } from "../src/ssr/publicSite";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
-const BANNED_TERMS = [
-  "根治",
-  "彻底治愈",
-  "立刻治愈",
-  "神效",
-  "100%有效",
-  "百分之百有效",
-  "零副作用",
-  "无任何不良反应",
-  "最顶尖",
-  "第一品牌",
-  "全网第一",
-  "永不脱落",
-  "包治百病",
-  "无效退款保证治愈",
-] as const;
+const auditRules = loadAuditRules();
+const BANNED_TERMS = auditRules.banned_terms;
+const PASS_SCORE = auditRules.pass_score;
 
 const STALE_DAYS = 90;
-const PASS_SCORE = 90;
 
 type Severity = "PASS" | "WARN" | "FAIL";
 
